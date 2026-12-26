@@ -2,7 +2,7 @@
 $ErrorActionPreference = 'Stop'
 $new = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $check = Join-Path $PWD 'check'; New-Item -ItemType Directory -Force $check | Out-Null
-$exe = Join-Path $env:LOCALAPPDATA 'Programs\Boksl2027\Boksl2027.exe'
+$exe = Join-Path $env:LOCALAPPDATA 'Programs\boksl-diary\Boksl2027.exe'
 $srv = Start-Process python -ArgumentList '-m','http.server','9123','--bind','127.0.0.1','--directory','dist' -PassThru -WindowStyle Hidden
 try {
   Start-Process 'dist-old\Boksl-2027-Setup-0.0.1.exe' -ArgumentList '/S' -Wait
