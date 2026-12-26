@@ -24,6 +24,7 @@ jobs:
       - run: npm test
       - run: npm run dist
       - name: Build an older version for the update test
+        shell: bash
         run: npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=0.0.1 -c.directories.output=dist-old
       - name: Install, auto-update, relaunch and check
         shell: pwsh
