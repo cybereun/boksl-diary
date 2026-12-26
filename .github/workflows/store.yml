@@ -1,0 +1,21 @@
+name: Microsoft Store package
+on:
+  workflow_dispatch:
+    inputs:
+      identity: { description: '파트너 센터의 Package/Identity/Name', required: true }
+      publisher: { description: '파트너 센터의 Package/Identity/Publisher (CN=...)', required: true }
+      publisher_name: { description: '게시자 표시 이름', required: true }
+permissions: { contents: read }
+jobs:
+  appx:
+    runs-on: windows-latest
+    env: { STORE_IDENTITY_NAME: '${{ inputs.identity }}', STORE_PUBLISHER: '${{ inputs.publisher }}', STORE_PUBLISHER_NAME: '${{ inputs.publisher_name }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run dist:store
+      - uses: actions/upload-artifact@v4
+        with: { name: boksl-store, path: dist/*.appx }

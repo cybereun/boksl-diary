@@ -1,0 +1,37 @@
+name: Windows release
+on:
+  push: { tags: ['v*'] }
+permissions: { contents: write }
+concurrency: { group: release, cancel-in-progress: false }
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm }
+      - name: Check version
+        shell: pwsh
+        run: if ("v$((Get-Content package.json -Raw | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'Tag and package.json version differ' }
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run dist
+      - name: Build an older version for the update test
+        run: npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=0.0.1 -c.directories.output=dist-old
+      - name: Install, auto-update, relaunch and check
+        shell: pwsh
+        run: ./scripts/verify-windows.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows-check, path: check/, if-no-files-found: ignore }
+      - name: Publish release
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          node scripts/notes.mjs $v > notes.md
+          gh release create "v$v" --draft --title "복슬 2027 v$v" --notes-file notes.md
+          gh release upload "v$v" "dist/Boksl-2027-Setup-$v.exe" "dist/Boksl-2027-Setup-$v.exe.blockmap" dist/latest.yml
+          if ($LASTEXITCODE -ne 0) { throw 'upload failed' }
+          gh release edit "v$v" --draft=false --latest

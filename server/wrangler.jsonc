@@ -1,0 +1,11 @@
+{
+  "name": "boksl",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/v1/*"] },
+  "durable_objects": { "bindings": [{ "name": "GROUPS", "class_name": "Group" }, { "name": "INVITES", "class_name": "Invite" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Group", "Invite"] }],
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "2027", "simple": { "limit": 20, "period": 60 } }],
+  "observability": { "enabled": false }
+}

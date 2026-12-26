@@ -1,0 +1,33 @@
+{
+  "name": "boksl-diary",
+  "version": "1.0.0",
+  "private": true,
+  "description": "꾸미고, 기록하고, 양을 키우는 2027 다이어리",
+  "author": "cybereun",
+  "license": "UNLICENSED",
+  "homepage": "https://github.com/cybereun/boksl-diary",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "assets": "node scripts/assets.mjs",
+    "start": "npm run assets && electron .",
+    "test": "node --test tests/*.test.mjs",
+    "dist": "npm run assets && electron-builder --win nsis --x64 --publish never",
+    "dist:store": "npm run assets && electron-builder --win appx --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "@fontsource/gaegu": "^6.0.0",
+    "@fontsource/gamja-flower": "^6.0.0",
+    "@fontsource/gowun-dodum": "^6.0.0",
+    "@fontsource/hi-melody": "^6.0.0",
+    "@fontsource/jua": "^6.0.0",
+    "@fontsource/nanum-pen-script": "^6.0.0",
+    "@fontsource/poor-story": "^6.0.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "qrcode-generator": "^2.0.4",
+    "wrangler": "^4.177.0"
+  }
+}

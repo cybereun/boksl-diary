@@ -1,0 +1,33 @@
+# 복슬 2027
+
+바탕화면 위에 떠 있는 2027년 다이어리. 스티커, 포스트잇, 마스킹테이프, 네컷사진, 손글씨 펜으로 꾸미고, 기록하면 분홍 양 복슬이의 털이 자랍니다.
+
+## 설치
+
+[최신 버전 받기](https://github.com/cybereun/boksl-diary/releases/latest)에서 `Boksl-2027-Setup-x.y.z.exe`를 받아 실행합니다. Windows 10, 11 (64비트).
+
+아직 코드 서명이 없어서 "Windows의 PC 보호" 창이 뜰 수 있습니다. [추가 정보] > [실행]을 누르면 설치됩니다. 새 버전은 앱이 스스로 받아 설치합니다.
+
+## 새 버전 내기
+
+1. `CHANGELOG.md` 맨 위에 `## 1.0.1`과 바뀐 점을 적습니다.
+2. `npm version 1.0.1` 다음 `git push --follow-tags`를 실행합니다.
+
+태그가 올라가면 GitHub Actions가 테스트하고, Windows에서 옛 버전이 새 버전으로 스스로 바뀌는지 확인한 뒤 릴리스를 올립니다.
+
+## 동기화 서버
+
+`server/`는 Cloudflare Worker이며 휴대폰용 웹앱도 함께 제공합니다. 저장소 Settings > Secrets and variables > Actions에 `CLOUDFLARE_API_TOKEN`("Edit Cloudflare Workers" 템플릿)과 `CLOUDFLARE_ACCOUNT_ID`를 넣고 Actions에서 "Sync server and phone web app"을 실행하면 배포됩니다. 서버에는 암호문만 저장됩니다.
+
+- 기록은 칸 하나하나에 시각을 붙여 합칩니다. 서로 다른 칸을 고치면 둘 다 남고, 같은 칸은 나중에 쓴 것이 남습니다.
+- AES-256-GCM으로 기기에서 암호화하고, 연결 코드는 10분 동안 한 번만 쓸 수 있습니다.
+
+## Microsoft Store
+
+파트너 센터에서 앱 이름을 예약한 뒤 제품 ID 화면의 세 값을 "Microsoft Store package" 워크플로에 넣으면 제출용 `.appx`가 만들어집니다. 스토어판에서는 자체 업데이트가 꺼지고 스토어가 업데이트합니다. 개인정보 처리방침은 서버의 `/privacy.html`입니다.
+
+## 개발
+
+```bash
+npm ci && npm start
+```

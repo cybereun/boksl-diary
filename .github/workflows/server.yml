@@ -1,0 +1,19 @@
+name: Sync server and phone web app
+on:
+  workflow_dispatch:
+  push: { branches: [main], paths: ['server/**', 'app/**', 'scripts/assets.mjs'] }
+permissions: { contents: read }
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env: { CLOUDFLARE_API_TOKEN: '${{ secrets.CLOUDFLARE_API_TOKEN }}', CLOUDFLARE_ACCOUNT_ID: '${{ secrets.CLOUDFLARE_ACCOUNT_ID }}' }
+    steps:
+      - if: env.CLOUDFLARE_API_TOKEN == ''
+        run: echo "::notice::CLOUDFLARE_API_TOKEN 비밀 값을 넣으면 서버가 배포됩니다"
+      - uses: actions/checkout@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+      - uses: actions/setup-node@v4
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        with: { node-version: 24 }
+      - if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npm ci --ignore-scripts --no-audit --no-fund && npm test && npm run assets && cd server && npx wrangler deploy

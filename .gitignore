@@ -1,0 +1,9 @@
+node_modules/
+dist/
+app/fonts/
+app/vendor/
+server/public/
+.wrangler/
+.dev.vars
+dist-old/
+check/
