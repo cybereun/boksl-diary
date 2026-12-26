@@ -1,6 +1,10 @@
 name: Windows release
 on:
-  push: { tags: ['v*'] }
+  workflow_dispatch:            # Actions 화면의 Run workflow: 빌드, 검사, 릴리스
+  push:
+    tags: ['v*']                # 태그: 빌드, 검사, 릴리스
+    branches: [main]            # main: 빌드와 검사만, 공개하지 않음
+    paths: ['app/**', 'electron/**', 'scripts/**', 'build/**', 'package*.json', 'electron-builder.yml', '.github/workflows/release.yml']
 permissions: { contents: write }
 concurrency: { group: release, cancel-in-progress: false }
 jobs:
@@ -13,6 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 24, cache: npm }
       - name: Check version
+        if: github.ref_type == 'tag'
         shell: pwsh
         run: if ("v$((Get-Content package.json -Raw | ConvertFrom-Json).version)" -ne $env:GITHUB_REF_NAME) { throw 'Tag and package.json version differ' }
       - run: npm ci --no-audit --no-fund
@@ -27,11 +32,13 @@ jobs:
         if: always()
         with: { name: windows-check, path: check/, if-no-files-found: ignore }
       - name: Publish release
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
         shell: pwsh
         run: |
           $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
           node scripts/notes.mjs $v > notes.md
-          gh release create "v$v" --draft --title "복슬 2027 v$v" --notes-file notes.md
+          gh release create "v$v" --draft --target $env:GITHUB_SHA --title "복슬 2027 v$v" --notes-file notes.md
+          if ($LASTEXITCODE -ne 0) { throw '이 버전은 이미 릴리스됐어요. package.json 버전을 올려 주세요' }
           gh release upload "v$v" "dist/Boksl-2027-Setup-$v.exe" "dist/Boksl-2027-Setup-$v.exe.blockmap" dist/latest.yml
           if ($LASTEXITCODE -ne 0) { throw 'upload failed' }
           gh release edit "v$v" --draft=false --latest

@@ -11,9 +11,10 @@
 ## 새 버전 내기
 
 1. `CHANGELOG.md` 맨 위에 `## 1.0.1`과 바뀐 점을 적습니다.
-2. `npm version 1.0.1` 다음 `git push --follow-tags`를 실행합니다.
+2. `package.json`의 버전을 올려 `main`에 푸시합니다. 이때는 빌드와 검사만 합니다.
+3. Actions > Windows release > Run workflow를 누릅니다. `v1.0.1` 태그를 직접 푸시해도 됩니다.
 
-태그가 올라가면 GitHub Actions가 테스트하고, Windows에서 옛 버전이 새 버전으로 스스로 바뀌는지 확인한 뒤 릴리스를 올립니다.
+GitHub Actions가 테스트하고, Windows에서 옛 버전이 새 버전으로 스스로 바뀌는지 확인한 뒤 릴리스를 올립니다.
 
 ## 동기화 서버
 
