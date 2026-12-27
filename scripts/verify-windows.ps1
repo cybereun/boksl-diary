@@ -18,8 +18,13 @@ try {
     Get-Content (Join-Path (Split-Path $exe) 'resources\app-update.yml') | Write-Host
     # 앱이 보는 목록(releases.atom)에 새 버전이 나타날 때까지 기다린 시간도 기록
     $t0 = Get-Date
-    foreach ($i in 1..40) { $atom = (Invoke-WebRequest 'https://github.com/cybereun/boksl-diary/releases.atom' -Headers @{ Accept = 'application/xml, application/atom+xml, text/xml, */*' }).Content; if ($atom -is [byte[]]) { $atom = [Text.Encoding]::UTF8.GetString($atom) }; if ($atom -match "releases/tag/v$([regex]::Escape($new))") { break }; Start-Sleep 10 }
-    Write-Host "Release feed shows v$new after $([int]((Get-Date) - $t0).TotalSeconds)s: $($atom -match "releases/tag/v$([regex]::Escape($new))")"
+    # 업데이트 기능은 목록(atom)과 최신 버전 주소를 모두 보므로, 둘 다 새 버전이 될 때까지 기다림
+    foreach ($i in 1..40) {
+      $atom = (Invoke-WebRequest 'https://github.com/cybereun/boksl-diary/releases.atom' -Headers @{ Accept = 'application/xml, application/atom+xml, text/xml, */*' }).Content; if ($atom -is [byte[]]) { $atom = [Text.Encoding]::UTF8.GetString($atom) }
+      $inFeed = $atom -match "releases/tag/v$([regex]::Escape($new))"; $latest = (Invoke-RestMethod 'https://github.com/cybereun/boksl-diary/releases/latest' -Headers @{ Accept = 'application/json' }).tag_name
+      if ($inFeed -and $latest -eq "v$new") { break }; Start-Sleep 10
+    }
+    Write-Host "After $([int]((Get-Date) - $t0).TotalSeconds)s: feed has v$new = $inFeed, latest = $latest"; Start-Sleep 20
   }
   $old = Start-Process $exe -PassThru
   $ok = $false
