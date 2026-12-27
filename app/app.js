@@ -16,22 +16,23 @@ const gap = (a, z) => Math.round((D(z) - D(a)) / 864e5);
 const WK = '일월화수목금토', { FIRST, LAST, holiday, fun } = BokslCal;
 const clampD = s => s < FIRST ? FIRST : s > LAST ? LAST : s;
 const today = () => iso(new Date());
+const logDay = () => iso(new Date(Date.now() - 4 * 36e5));   // 새벽 4시 전에 쓰는 하루 기록은 전날 것
 const list = (m, need) => Object.entries(m || {}).filter(([, v]) => obj(v) && v[need] != null).map(([id, v]) => ({ id, ...v })).sort((a, z) => (a.o || 0) - (z.o || 0));
 const LS = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } } };
 let toastT; const toast = m => { const t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2800); };
 
-const QS = ['오늘 제일 크게 웃은 순간은?', '요즘 무한 반복하는 노래는?', '오늘 나에게 별점을 준다면?', '지금 제일 먹고 싶은 건?', '오늘 고마웠던 사람은?', '요즘 푹 빠진 것은?', '오늘의 TMI 하나!', '1년 뒤 나에게 한마디', '오늘 새로 알게 된 것', '나만 아는 작은 행복은?', '요즘 자주 하는 말은?', '오늘 하늘은 어떤 색이었어?', '지금 당장 떠난다면 어디로?', '최근에 용기 냈던 일은?', '내 최애의 매력 세 가지', '오늘 나를 칭찬한다면?', '버리고 싶은 습관 하나', '친구에게 듣고 싶은 말', '요즘 고민 한 줄로 적기', '오늘 급식 별점은?', '가장 편한 장소는 어디?', '다시 보고 싶은 영화는?', '이번 달 꼭 하고 싶은 것', '오늘을 색으로 말하면?', '내가 잘하는 것 세 가지', '요즘 갖고 싶은 것은?', '오늘 가장 집중한 시간은?', '어릴 때 꿈은 뭐였어?', '스무 살의 나는 어떨까?', '오늘 놓아 주고 싶은 감정', '내일의 나에게 부탁할 것'];
+const QS = ['오늘 제일 크게 웃은 순간은?', '요즘 무한 반복하는 노래는?', '오늘 나에게 별점을 준다면?', '지금 제일 먹고 싶은 건?', '오늘 고마웠던 사람은?', '요즘 푹 빠진 것은?', '오늘의 TMI 하나!', '1년 뒤 나에게 한마디', '오늘 새로 알게 된 것', '나만 아는 작은 행복은?', '요즘 자주 하는 말은?', '오늘 하늘은 어떤 색이었어?', '지금 당장 떠난다면 어디로?', '최근에 용기 냈던 일은?', '요즘 나를 웃게 하는 것 세 가지', '오늘 나를 칭찬한다면?', '버리고 싶은 습관 하나', '친구에게 듣고 싶은 말', '요즘 고민 한 줄로 적기', '오늘 먹은 것 중 최고는?', '가장 편한 장소는 어디?', '다시 보고 싶은 영화는?', '이번 달 꼭 하고 싶은 것', '오늘을 색으로 말하면?', '내가 잘하는 것 세 가지', '요즘 갖고 싶은 것은?', '오늘 가장 집중한 시간은?', '어릴 때 꿈은 뭐였어?', '10년 뒤의 나는 어떨까?', '오늘 놓아 주고 싶은 감정', '내일의 나에게 부탁할 것'];
 const PAL = ['#ffb3c0', '#ffd968', '#aee3b9', '#a9dcf3', '#ffc79b', '#d9c8f0', '#e3e0d8'];
 const NOTE = ['#fff07c', '#ffb9c8', '#b8ecc4', '#b5e3f8', '#ffcf9e', '#ffffff'];
 const TXC = ['#e6324b', '#ff7a1a', '#e0a100', '#2f9e55', '#1779b8', '#e4569b', '#4b2430'];
 const TAPES = [['#ffb3c0', 'repeating-linear-gradient(90deg,#e6324b55 0 9px,transparent 9px 18px),repeating-linear-gradient(#e6324b55 0 8px,transparent 8px 16px)'], ['#ffe27a', 'radial-gradient(circle,#fff 4px,transparent 4.500px) 0 0/18px 16px'], ['#a9dcf3', 'repeating-linear-gradient(45deg,#fff 0 6px,transparent 6px 15px)'], ['#aee3b9', 'radial-gradient(circle at 50% 50%,#22804a 3px,transparent 3.500px) 0 0/14px 11px'], ['#e6324b', 'repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 13px)'], ['#33456b', 'radial-gradient(circle,#ffe27a 2px,transparent 2.500px) 0 0/22px 16px,radial-gradient(circle,#fff 1.300px,transparent 1.700px) 9px 7px/17px 15px'], ['#fff5e8', 'linear-gradient(#ff8fa3 4px,transparent 4px 28px,#ff8fa3 28px)'], ['#ffc79b', 'conic-gradient(#fff 25%,transparent 25% 50%,#fff 50% 75%,transparent 75%) 0 0/16px 16px']];
 const tapeBg = i => { const t = TAPES[i] || TAPES[0]; return `background:${t[1]};background-color:${t[0]}`; };
 const WORDS = ['갓생 가자', '오늘도 수고했어', '최애 최고', '시험 끝!', '꿀잠 예약', '할 수 있다', '행복 충전', '덕질 중', '불금', '용돈 받은 날', '방학이다', '벼락치기'];
-const SKINS = [['cherry', '체리', '#ff9db0', '#e6324b'], ['soda', '소다', '#8fd8f2', '#1779b8'], ['lemon', '레몬', '#ffe270', '#f08a24'], ['clover', '클로버', '#a9e0b4', '#22804a'], ['night', '별밤', '#20283f', '#4a5fa8']];
+const SKINS = [['cherry', '체리', '#ff9db0', '#e6324b'], ['soda', '소다', '#8fd8f2', '#1779b8'], ['lemon', '레몬', '#ffe270', '#f08a24'], ['clover', '클로버', '#a9e0b4', '#22804a'], ['linen', '리넨', '#d9cfc3', '#7a6455'], ['night', '별밤', '#20283f', '#4a5fa8']];
 const FONTS = [['Gaegu', '개구쟁이'], ['Gamja Flower', '감자꽃'], ['Hi Melody', '하이멜로디'], ['Nanum Pen Script', '나눔펜'], ['Poor Story', '푸어스토리'], ['Gowun Dodum', '고운돋움']];
 const PAPERS = [['line', '줄'], ['grid', '모눈'], ['dot', '점'], ['heart', '하트'], ['blank', '무지'], ['pink', '딸기우유'], ['sky', '소다'], ['butter', '버터'], ['kraft', '크라프트'], ['black', '블랙']];
 const SUB0 = { s1: { n: '국어', c: '#ff9fb0' }, s2: { n: '수학', c: '#8fd3ff' }, s3: { n: '영어', c: '#ffd968' }, s4: { n: '탐구', c: '#93d9a3' }, s5: { n: '독서', c: '#ffb98a' }, s6: { n: '기타', c: '#cfc3ea' } };
-const HAB = [['물 마시기', 'drop'], ['영단어', 'books'], ['운동', 'trophy'], ['일찍 자기', 'moon'], ['방 정리', 'spark'], ['비타민', 'cherry']];
+const HAB = [['물 마시기', 'drop'], ['책 읽기', 'books'], ['운동', 'trophy'], ['일찍 자기', 'moon'], ['방 정리', 'spark'], ['비타민', 'cherry']];
 const MONTHC = ['#ffb3c0', '#ff8fa3', '#ffc1d5', '#c7ebb5', '#8edba5', '#a9e4dc', '#8fd3ff', '#ffe27a', '#ffcf8a', '#ffb07a', '#e2b799', '#ff9a9a'];
 
 /* ───────── 저장소: 항목 단위로 합쳐서 모든 기기에 동기화 ───────── */
@@ -113,7 +114,7 @@ async function connect() {
 }
 
 /* ───────── 화면 상태 ───────── */
-let glass = false, view = 'day', date = clampD(today()), side = {}, sel = null, edit = false, busy = false, composing = false, dirty = false, subj = 's1', assets = null, downloads = null;
+let glass = false, view = 'one', part = '', held = false, date = clampD(logDay()), side = {}, sel = null, edit = false, busy = false, composing = false, dirty = false, subj = 's1', assets = null, downloads = null;
 const tray = { open: false, tab: 'st', pen: null, shape: '', txs: 'out', txc: TXC[0], frame: 'pola', word: '' };
 const month = () => date.slice(0, 7), yearOf = () => +date.slice(0, 4), thisYear = () => Math.max(2027, new Date().getFullYear());
 const yy = () => yearOf() === new Date().getFullYear() ? '' : ` ’${date.slice(2, 4)}`;   // 올해가 아니면 연도 표시
@@ -121,14 +122,19 @@ const cfg = () => get('meta', 'settings');
 /* 꾸미기 설정은 모든 기기에 맞추거나, 이 기기만 따로 둘 수 있음 */
 const own = () => LS.get('bokslLook'), look = () => { const o = own(); return o ? { ...cfg(), ...o } : cfg(); };
 const setLook = d => { const o = own(); if (o) LS.set('bokslLook', { ...o, ...d }); else patch('meta', 'settings', d); render(); };
+const cur = () => clampD(view === 'one' || view === 'day' ? logDay() : today());   // 지금 화면에서 '오늘'
 const hasCv = () => view === 'day' || view === 'month';
 const cvCol = () => view === 'day' ? 'days' : 'boards', cvId = () => view === 'day' ? date : month();
 const cvKey = () => (view === 'day' ? 'd' : 'b') + cvId();
-const wrote = d => d && (d.text?.trim() || d.mood || list(d.items, 't').length || list(d.todos, 't').length || list(d.events, 't').length || Object.values(d.plan || {}).some(Boolean));
+const wrote = d => d && (d.line?.trim() || d.text?.trim() || d.mood || list(d.items, 't').length || list(d.todos, 't').length || list(d.events, 't').length || Object.values(d.plan || {}).some(Boolean));
 const count = () => Object.keys(S.days).filter(k => wrote(S.days[k])).length;
 const NEED = 3, shears = () => cfg().shears || 0, wool = () => Math.max(0, count() - shears() * NEED);
 const unlocked = h => REWARDS.findIndex(r => r[0] === h) < shears();
-const subs = () => merge(clone(SUB0), clone(get('meta', 'subjects')));
+/* 쓰는 방식: 고른 것에 맞는 칸만 보여 줌. 이미 적은 칸은 숨기지 않음 */
+const USES = [['study', '공부', 'pencil'], ['work', '일', 'bag'], ['home', '집과 가족', 'tulip'], ['log', '기록만', 'moon']];
+const use = () => cfg().use || 'study', shows = k => !(({ work: ['tt'], home: ['tt', 'ten'], log: ['tt', 'ten', 'habit', 'ev'] })[use()] || []).includes(k);
+const SUBW = ['업무', '회의', '공부', '집안일', '운동', '기타'];
+const subs = () => { const b = clone(SUB0); if (use() !== 'study') Object.values(b).forEach((x, i) => { x.n = SUBW[i]; }); return merge(b, clone(get('meta', 'subjects'))); };
 const onSub = c => 'color:#4b2430;--ci:#4b2430;--c:' + c;
 
 /* ───────── 화면 조각 ───────── */
@@ -139,6 +145,25 @@ const todoRow = (d, t) => `<div class="row ${t.d ? 'done' : ''}"><button class="
 const dday = s => { const n = gap(today(), s); return n === 0 ? 'D-DAY' : n > 0 ? 'D-' + n : 'D+' + -n; };
 function nearest() { const a = list(get('meta', 'dday').list, 'n').filter(x => x.d && x.d >= today()).sort((x, y) => x.d < y.d ? -1 : 1); return a[0] || (today().slice(5, 7) === '12' ? { n: `${new Date().getFullYear() + 1}년 새해`, d: `${new Date().getFullYear() + 1}-01-01` } : null); }
 
+const ask = () => QS[Math.abs(gap('2027-01-01', date)) % QS.length];
+/* ───────── 오늘 한 줄: 처음 열리는 화면. 아침엔 꼭 할 한 가지, 밤엔 기분과 한 줄 ───────── */
+function vOne() {
+  const d = get('days', date), t = D(date), now = logDay(), h = new Date().getHours(), one = d.todos?.one, has = !!one?.t?.trim(), ln = !!d.line?.trim(), n = nearest(), live = date === now;
+  const am = part ? part === 'am' : date > now || live && h >= 4 && h < 16 && !d.mood && !ln;
+  const y = plus(date, -1), yo = get('days', y).todos?.one, left = live && !has && yo?.t?.trim() && !yo.d;
+  const w = wool(), full = w >= NEED, ok = am ? has : ln || d.mood, nm = esc(cfg().name || '복슬이');
+  const say = am ? has ? one.d ? '벌써 해냈네요!' : '좋아요, 이거 하나면 충분해요' : '하나만 정하면 돼요' : ln && d.mood ? '오늘 기록 끝. 이제 쉬어요' : ok ? '이만큼만 써도 오늘 기록이에요' : '기분만 골라도 괜찮아요';
+  const tick = `<button class="tick" role="checkbox" aria-checked="${!!one?.d}" aria-label="완료" data-a="todo" data-d="${date}" data-id="one"><i>${line('check', 18)}</i></button>`;
+  const wk = Array.from({ length: 7 }, (_, i) => plus(monday(date), i));
+  return `<div class="oh"><b>${t.getDate()}</b><span>${t.getMonth() + 1}월 ${WK[t.getDay()]}요일<small>${esc(holiday(date) || fun(date) || (live && date !== today() ? '어젯밤 기록' : t.getFullYear() + '년'))}</small></span>${n && n.d ? `<button class="chip" data-a="go" data-v="book">${esc(n.n)} <b>${dday(n.d)}</b></button>` : ''}</div>
+  <div class="ap" role="group" aria-label="아침과 밤"><button data-a="part" data-k="am" aria-pressed="${am}">${icon('sun')}아침</button><button data-a="part" data-k="pm" aria-pressed="${!am}">${icon('moon')}밤</button></div>
+  <form class="oq" data-form="one">${am ? `<h3><label for="o1">오늘 꼭 할 한 가지는?</label></h3><div class="ol ${one?.d ? 'done' : ''}">${has ? tick : ''}${inp(`days|${date}|todos.one.t`, one?.t, '한 가지만 적어요', 'id="o1"')}</div>${left ? `<button type="button" class="chip" data-a="carry">어제 못 한 것 이어서 하기: ${esc(yo.t.slice(0, 24))}</button>` : ''}` :
+  `${has ? `<div class="row ${one.d ? 'done' : ''}">${tick}<span class="ot">${esc(one.t)}</span></div>` : ''}<h3>${live ? '오늘' : '이날'} 기분은?</h3><div class="om">${MOODS.map(m => `<button type="button" data-a="setmood" data-k="${m[0]}" style="--c:${m[2]}" aria-pressed="${d.mood === m[0]}">${face(m[0], 'aria-hidden="true"')}${m[1]}</button>`).join('')}</div><h3><label for="o2">한 줄만 남겨요</label></h3><div class="ol">${inp(`days|${date}|line`, d.line, ask(), 'id="o2"')}</div>`}<button class="btn" id="ok">${ok ? '다 썼어요' : '남기기'}</button></form>
+  <div class="os ${ok ? 'ok' : ''}" role="status">${art(sheep(ok ? 'best' : 'calm', cfg().hat || '', Math.min(5, w * 1.6)), 'me')}<div><b>${say}</b>${full ? `<button class="chip" data-a="go" data-v="sheep">${nm} 털 깎아 주기</button>` : `<small>${nm} 털 ${w}/${NEED}</small><div class="wool"><i style="width:${w / NEED * 100}%"></i></div>`}</div></div>
+  <div class="ow" role="group" aria-label="이번 주">${wk.map(k => { const x = get('days', k), o = k < FIRST || k > LAST; return `<button data-a="oday" data-d="${k}" ${o ? 'disabled' : ''} ${k === date ? 'aria-current="date"' : ''} aria-label="${+k.slice(5, 7)}월 ${+k.slice(8)}일${wrote(x) ? ', 기록함' : ''}">${WK[D(k).getDay()]}${x.mood ? face(x.mood) : `<i class="${wrote(x) ? 'w' : ''}">${+k.slice(8)}</i>`}</button>`; }).join('')}</div>
+  <button class="btn sub open" data-a="diary">${icon('daisy')}다이어리 펼치기</button>
+  ${cfg().use ? '' : `<section class="ou"><b>어떻게 쓰고 싶어요?</b><small>고른 것에 맞는 칸만 보여 줘요. 설정에서 언제든 바꿀 수 있어요.</small><div class="chips">${USES.map(u => `<button class="chip" data-a="use" data-k="${u[0]}">${icon(u[2])}${u[1]}</button>`).join('')}</div></section>`}`;
+}
 function vPlan() {
   const d = get('days', date), todos = list(d.todos, 't'), ev = evDate(date), sb = subs(), n = nearest(), w = D(date).getDay();
   const cells = i => { const s = sb[d.plan?.[i]]; return s ? `style="--c:${esc(s.c)}"` : ''; };
@@ -147,14 +172,14 @@ function vPlan() {
   const tt = w > 0 && w < 6 ? Array.from({ length: 8 }, (_, i) => get('meta', 'tt').c?.[`${w}-${i + 1}`]).map((v, i) => v ? [i + 1, v] : 0).filter(Boolean) : [];
   const hs = list(get('meta', 'habits').list, 'n');
   return (n ? `<button class="dd" data-a="go" data-v="book">${icon('alarm')}<span>${esc(n.n)}</span><b>${dday(n.d)}</b></button>` : '') +
-  `<section class="sec"><h3>${icon('clover')}할 일<small>${todos.length ? `${todos.filter(t => t.d).length}/${todos.length} 완료` : ''}</small></h3>${todos.map(t => todoRow(date, t)).join('') || '<p class="empty">오늘 꼭 할 일 하나부터 적어 볼까요?</p>'}<form class="add" data-form="todo" data-d="${date}"><input id="nt" placeholder="할 일 추가" aria-label="할 일 추가" maxlength="200" autocomplete="off"><button class="btn" aria-label="할 일 넣기">${line('plus')}</button></form></section>
-  <section class="sec"><h3>${icon('alarm')}일정</h3>${ev.map(e => `<div class="row"><button class="dotb" data-a="evc" data-id="${esc(e.id)}" aria-label="일정 색 바꾸기"><i class="dot" style="--c:${PAL[e.c % 7] || PAL[0]}"></i></button>${inp(`days|${date}|events.${e.id}.h`, e.h, '시간', 'type="time" class="time"')}${inp(`days|${date}|events.${e.id}.t`, e.t, '일정')}<button class="del" data-a="evdel" data-id="${esc(e.id)}" aria-label="일정 지우기">${line('x', 18)}</button></div>`).join('')}<form class="add" data-form="ev"><input id="nh" type="time" aria-label="시간"><input id="ne" placeholder="약속, 수행평가" aria-label="일정 추가" maxlength="100" autocomplete="off"><button class="btn" aria-label="일정 넣기">${line('plus')}</button></form></section>` +
-  (tt.length ? `<section class="sec"><h3>${icon('bag')}오늘 시간표</h3><div class="chips">${tt.map(x => `<span class="chip" style="padding:0 13px"><small>${x[0]}</small>${esc(x[1])}</span>`).join('')}</div></section>` : '') +
-  `<section class="sec"><h3>${icon('star')}습관</h3>${hs.length ? `<div class="chips">${hs.map(h => `<button class="chip" data-a="habit" data-id="${esc(h.id)}" data-d="${date}" aria-pressed="${!!get('meta', 'habits').log?.[h.id]?.[date]}">${icon(h.i)}${esc(h.n)}</button>`).join('')}</div>` : `<button class="btn sub" data-a="go" data-v="book">매일 할 습관 고르기</button>`}</section>
+  `<section class="sec"><h3>${icon('moon')}오늘 한 줄</h3><div class="row">${inp(`days|${date}|line`, d.line, '오늘을 한 줄로 남겨요')}</div></section><section class="sec"><h3>${icon('clover')}할 일<small>${todos.length ? `${todos.filter(t => t.d).length}/${todos.length} 완료` : ''}</small></h3>${todos.map(t => todoRow(date, t)).join('') || '<p class="empty">오늘 꼭 할 일 하나부터 적어 볼까요?</p>'}<form class="add" data-form="todo" data-d="${date}"><input id="nt" placeholder="할 일 추가" aria-label="할 일 추가" maxlength="200" autocomplete="off"><button class="btn" aria-label="할 일 넣기">${line('plus')}</button></form></section>
+  ${!shows('ev') && !ev.length ? '' : `<section class="sec"><h3>${icon('alarm')}일정</h3>${ev.map(e => `<div class="row"><button class="dotb" data-a="evc" data-id="${esc(e.id)}" aria-label="일정 색 바꾸기"><i class="dot" style="--c:${PAL[e.c % 7] || PAL[0]}"></i></button>${inp(`days|${date}|events.${e.id}.h`, e.h, '시간', 'type="time" class="time"')}${inp(`days|${date}|events.${e.id}.t`, e.t, '일정')}<button class="del" data-a="evdel" data-id="${esc(e.id)}" aria-label="일정 지우기">${line('x', 18)}</button></div>`).join('')}<form class="add" data-form="ev"><input id="nh" type="time" aria-label="시간"><input id="ne" placeholder="약속, 마감, 병원" aria-label="일정 추가" maxlength="100" autocomplete="off"><button class="btn" aria-label="일정 넣기">${line('plus')}</button></form></section>`}` +
+  (tt.length && shows('tt') ? `<section class="sec"><h3>${icon('bag')}오늘 시간표</h3><div class="chips">${tt.map(x => `<span class="chip" style="padding:0 13px"><small>${x[0]}</small>${esc(x[1])}</span>`).join('')}</div></section>` : '') +
+  (!shows('habit') && !hs.length ? '' : `<section class="sec"><h3>${icon('star')}습관</h3>${hs.length ? `<div class="chips">${hs.map(h => `<button class="chip" data-a="habit" data-id="${esc(h.id)}" data-d="${date}" aria-pressed="${!!get('meta', 'habits').log?.[h.id]?.[date]}">${icon(h.i)}${esc(h.n)}</button>`).join('')}</div>` : `<button class="btn sub" data-a="go" data-v="book">매일 할 습관 고르기</button>`}</section>`) + (!shows('ten') && !total && !tm ? '' : `
   <section class="sec"><h3>${icon('pencil')}10분 플래너<small>${total ? `${total / 60 | 0}시간 ${total % 60}분` : ''}</small></h3>
   <div class="chips">${Object.entries(sb).map(([k, s]) => `<button class="chip" data-a="subj" data-id="${esc(k)}" aria-pressed="${subj === k}" style="${subj === k ? onSub(esc(s.c)) : ''};padding-left:12px"><i class="dot" style="--c:${esc(s.c)}"></i>${esc(s.n)}</button>`).join('')}<button class="chip" data-a="subedit" aria-label="과목 고치기" style="padding:0 11px">${line('pen', 20)}</button></div>
   <div class="timer"><button class="btn" data-a="timer">${tm ? line('stop', 20) + '끝내기' : line('play', 20) + '집중 시작'}</button><b id="clock"></b>${tm ? `<span>${esc(sb[tm.s]?.n)}</span>` : '<span class="note" style="margin:0">칸을 문질러 칠해도 돼요</span>'}</div>
-  <div class="ten two" id="ten" style="grid-template-columns:1fr 1fr"><div class="ten" style="margin:0;align-content:start">${Array.from({ length: 12 }, (_, i) => hour(i + 6)).join('')}</div><div class="ten" style="margin:0;align-content:start">${Array.from({ length: 12 }, (_, i) => hour(i + 18)).join('')}</div></div></section>`;
+  <div class="ten two" id="ten" style="grid-template-columns:1fr 1fr"><div class="ten" style="margin:0;align-content:start">${Array.from({ length: 12 }, (_, i) => hour(i + 6)).join('')}</div><div class="ten" style="margin:0;align-content:start">${Array.from({ length: 12 }, (_, i) => hour(i + 18)).join('')}</div></div></section>`);
 }
 function itemHTML(i) {
   const st = `left:${+i.x}px;top:${+i.y}px;--r:${+i.r || 0}deg;--s:${+i.s || 1};z-index:${+i.z || 0};`, on = sel === i.id;
@@ -175,10 +200,10 @@ function canvas(inner, paper) {
 }
 function vDiary() {
   const d = get('days', date), t = D(date), m = MOODS.find(x => x[0] === d.mood), w = WEATHER.find(x => x[0] === d.wx);
-  const doy = Math.abs(gap('2027-01-01', date));
+  
   return canvas(`<div class="dh"><span class="n">${t.getDate()}</span><span class="w">${t.getMonth() + 1}월 ${WK[t.getDay()]}요일<small>${esc(holiday(date) || fun(date) || t.getFullYear() + '년')}</small></span><button data-a="mood" aria-label="기분 고르기">${m ? face(m[0]) : '기분'}</button><button data-a="wx" aria-label="날씨 고르기">${w ? icon(w[0]) : '날씨'}</button></div>
   <label class="song">${icon('cd')}${inp(`days|${date}|song`, d.song, '오늘의 노래')}</label>
-  <div class="q">${QS[doy % QS.length]}</div><textarea class="txt" data-f="days|${date}|text" aria-label="일기" placeholder="여기에 오늘을 적어요" maxlength="20000">${esc(d.text)}</textarea>`, d.paper || cfg().paper || 'line');
+  <div class="q">${ask()}</div><textarea class="txt" data-f="days|${date}|text" aria-label="일기" placeholder="여기에 오늘을 적어요" maxlength="20000">${esc(d.text)}</textarea>`, d.paper || cfg().paper || 'line');
 }
 function vCal() {
   const m = month(), [y, mo] = m.split('-').map(Number), n = new Date(y, mo, 0).getDate(), f = new Date(y, mo - 1, 1).getDay(), t = today();
@@ -195,7 +220,7 @@ const monday = s => plus(s, -((D(s).getDay() + 6) % 7));
 function vDays(from, n) {
   return Array.from({ length: n }, (_, i) => plus(from, i)).map(k => {
     const d = get('days', k), t = D(k), out = k < FIRST || k > LAST;
-    return `<div class="wd"><button data-a="open" data-d="${k}" class="${k === today() ? 'now' : ''}" ${out ? 'disabled' : ''}>${WK[t.getDay()]}<b>${t.getDate()}</b>${d.mood ? face(d.mood) : ''}</button><div>${holiday(k) || fun(k) ? `<div class="evl">${holiday(k) || fun(k)}</div>` : ''}${evDate(k).map(e => `<div class="evl"><i class="dot" style="--c:${PAL[e.c % 7] || PAL[0]}"></i>${esc(e.h || '')} ${esc(e.t)}</div>`).join('')}${list(d.todos, 't').map(x => todoRow(k, x)).join('')}${out ? '' : `<form class="add" data-form="todo" data-d="${k}"><input id="w${k}" placeholder="할 일 추가" aria-label="${t.getDate()}일 할 일 추가" maxlength="200" autocomplete="off"></form>`}${d.text ? `<p>${esc(d.text.slice(0, 120))}</p>` : ''}</div></div>`;
+    return `<div class="wd"><button data-a="open" data-d="${k}" class="${k === today() ? 'now' : ''}" ${out ? 'disabled' : ''}>${WK[t.getDay()]}<b>${t.getDate()}</b>${d.mood ? face(d.mood) : ''}</button><div>${holiday(k) || fun(k) ? `<div class="evl">${holiday(k) || fun(k)}</div>` : ''}${evDate(k).map(e => `<div class="evl"><i class="dot" style="--c:${PAL[e.c % 7] || PAL[0]}"></i>${esc(e.h || '')} ${esc(e.t)}</div>`).join('')}${list(d.todos, 't').map(x => todoRow(k, x)).join('')}${out ? '' : `<form class="add" data-form="todo" data-d="${k}"><input id="w${k}" placeholder="할 일 추가" aria-label="${t.getDate()}일 할 일 추가" maxlength="200" autocomplete="off"></form>`}${d.line?.trim() ? `<p class="ln">${esc(d.line)}</p>` : ''}${d.text ? `<p>${esc(d.text.slice(0, 120))}</p>` : ''}</div></div>`;
   }).join('');
 }
 const vWeekMemo = () => { const k = 'w' + monday(date); return `<section class="sec" style="margin-top:16px"><h3>${icon('daisy')}이번 주 메모</h3><textarea class="fld" style="height:170px;padding:12px;resize:vertical;font:22px/1.400 var(--hand),var(--ui)" data-f="meta|weeks|${k}" maxlength="3000" aria-label="이번 주 메모" placeholder="준비물, 약속, 잊으면 안 되는 것">${esc(get('meta', 'weeks')[k])}</textarea></section>`; };
@@ -209,12 +234,12 @@ function vYear() {
   const Y = yearOf(), L = Math.max(2027, Y);
   const ds = Object.entries(S.days).filter(([k]) => k.startsWith(Y + '-')), n = MOODS.map(m => ds.filter(([, d]) => d.mood === m[0]).length), mx = Math.max(1, ...n), bl = list(get('meta', 'bucket').list, 't').filter(x => (x.y || 2027) <= L && (!x.d || (x.dy || 2027) >= L));
   const st = ds.reduce((a, [, d]) => a + list(d.items, 't').length, 0), hr = ds.reduce((a, [, d]) => a + Object.values(d.plan || {}).filter(Boolean).length, 0) / 6;
-  return `<div class="nums"><span><b>${ds.filter(([, d]) => wrote(d)).length}</b>기록한 날</span><span><b>${st}</b>붙인 꾸미기</span><span><b>${Math.round(hr * 10) / 10}</b>공부 시간</span></div>
+  return `<div class="nums"><span><b>${ds.filter(([, d]) => wrote(d)).length}</b>기록한 날</span><span><b>${st}</b>붙인 꾸미기</span><span><b>${Math.round(hr * 10) / 10}</b>집중 시간</span></div>
   <section class="sec">${MOODS.map((m, i) => `<div class="bar">${face(m[0])}<span>${m[1]}</span><i style="width:${n[i] / mx * 100}%;--c:${m[2]}"></i><span>${n[i]}일</span></div>`).join('')}</section>
   <section class="sec"><h3>${icon('trophy')}${L} 버킷리스트<small>${bl.filter(x => x.d).length}/${Math.max(L % 100, bl.length)}</small></h3>${bl.map(x => `<div class="row ${x.d ? 'done' : ''}"><button class="tick" role="checkbox" aria-checked="${!!x.d}" aria-label="완료" data-a="buck" data-id="${esc(x.id)}"><i>${line('check', 18)}</i></button>${inp(`meta|bucket|list.${x.id}.t`, x.t, '버킷')}<button class="del" data-a="bdel" data-id="${esc(x.id)}" aria-label="버킷 지우기">${line('x', 18)}</button></div>`).join('') || '<p class="empty">${L}년이니까 ${L % 100}개! 첫 번째는 뭐예요?</p>'}<form class="add" data-form="bucket"><input id="nb" placeholder="이루고 싶은 것 추가" aria-label="버킷 추가" maxlength="120" autocomplete="off"><button class="btn" aria-label="버킷 넣기">${line('plus')}</button></form></section>`;
 }
 function vHabit() {
-  const sn = BokslCal.suneung(today());
+  const sn = use() === 'study' && BokslCal.suneung(today());
   const H = get('meta', 'habits'), hs = list(H.list, 'n'), m = month(), n = new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(), dd = list(get('meta', 'dday').list, 'n').sort((a, z) => a.d < z.d ? -1 : 1);
   const streak = id => { let k = today(), c = 0; if (!H.log?.[id]?.[k]) k = plus(k, -1); while (H.log?.[id]?.[k]) { c++; k = plus(k, -1); } return c; };
   const free = HAB.filter(x => !hs.some(h => h.n === x[0]));
@@ -224,8 +249,8 @@ function vHabit() {
 const hue = s => PAL[[...s.trim()].reduce((a, x) => a + x.charCodeAt(0), 0) % 6];
 function vTable() {
   const c = get('meta', 'tt').c || {};
-  return `<section class="sec"><h3>${icon('bag')}시간표<small>과목마다 색이 생겨요</small></h3><div class="tt5"><b></b>${[...'월화수목금'].map(w => `<b>${w}</b>`).join('')}${[1, 2, 3, 4, 5, 6, 7, 8].map(r => `<b>${r}</b>` + [1, 2, 3, 4, 5].map(w => { const k = `${w}-${r}`, v = c[k] || ''; return `<input data-f="meta|tt|c.${k}" id="t${k}" value="${esc(v)}" maxlength="8" aria-label="${WK[w]}요일 ${r}교시" autocomplete="off" class="${v ? 'f' : ''}" ${v ? `style="--c:${hue(v)}"` : ''}>`; }).join('')).join('')}</div></section>
-  <section class="sec"><h3>${icon('daisy')}소중한 메모</h3><textarea class="fld" style="height:220px;padding:12px;resize:vertical;font:22px/1.400 var(--hand),var(--ui)" data-f="meta|memo|t" maxlength="5000" aria-label="소중한 메모" placeholder="위시리스트, 최애 스케줄, 용돈 기록">${esc(get('meta', 'memo').t)}</textarea></section>`;
+  return (!shows('tt') && !Object.values(c).some(x => x?.trim?.()) ? '' : `<section class="sec"><h3>${icon('bag')}시간표<small>과목마다 색이 생겨요</small></h3><div class="tt5"><b></b>${[...'월화수목금'].map(w => `<b>${w}</b>`).join('')}${[1, 2, 3, 4, 5, 6, 7, 8].map(r => `<b>${r}</b>` + [1, 2, 3, 4, 5].map(w => { const k = `${w}-${r}`, v = c[k] || ''; return `<input data-f="meta|tt|c.${k}" id="t${k}" value="${esc(v)}" maxlength="8" aria-label="${WK[w]}요일 ${r}교시" autocomplete="off" class="${v ? 'f' : ''}" ${v ? `style="--c:${hue(v)}"` : ''}>`; }).join('')).join('')}</div></section>`) + `
+  <section class="sec"><h3>${icon('daisy')}소중한 메모</h3><textarea class="fld" style="height:220px;padding:12px;resize:vertical;font:22px/1.400 var(--hand),var(--ui)" data-f="meta|memo|t" maxlength="5000" aria-label="소중한 메모" placeholder="위시리스트, 기억할 것, 생활비 기록">${esc(get('meta', 'memo').t)}</textarea></section>`;
 }
 let sayN = 0;
 function vSheep() {
@@ -236,10 +261,10 @@ function vSheep() {
 }
 const vGift = () => `<section class="sec"><h3>${icon('ribbon')}옷장과 스티커 선물<small>${Math.min(8, shears())}/8</small></h3><p class="note">${NEED}일 기록할 때마다 털을 한 번 깎아요. 새 모자를 씌울 수 있고 모자 쓴 스티커 3장이 서랍에 들어와요.</p><div class="rw">${REWARDS.map(([h, n], i) => `<button data-a="hat" data-id="${h}" class="${unlocked(h) ? '' : 'no'}" aria-pressed="${cfg().hat === h}" ${unlocked(h) ? '' : 'disabled'}><img src="${stickerSrc('r_' + h + '1')}" alt="">${n}<small>${unlocked(h) ? cfg().hat === h ? '쓰고 있어요' : '씌워 주기' : (i + 1) * NEED + '일 기록'}</small></button>`).join('')}</div></section>`;
 
-const VIEWS = { day: ['오늘', '플래너', '일기', 'r'], month: ['달력', '달력', '콜라주', 'l'], week: ['주간', '', '', 'stack'], year: ['한 해', '마음 색', '버킷', 'l'], book: ['모음', '습관·디데이', '시간표', 'l'], sheep: ['복슬이', '놀이터', '옷장', 'l'] };
+const VIEWS = { one: ['오늘', '', '', 'solo'], day: ['일기', '플래너', '일기', 'r'], month: ['달력', '달력', '콜라주', 'l'], week: ['주간', '', '', 'stack'], year: ['한 해', '마음 색', '버킷', 'l'], book: ['모음', '습관·디데이', '시간표·메모', 'l'], sheep: ['복슬이', '놀이터', '옷장', 'l'] };
 function title() {
   const t = D(date), m = t.getMonth() + 1;
-  if (view === 'day') return `${m}월 ${t.getDate()}일${yy()}`; if (view === 'week') { const a = D(monday(date)); return `${a.getMonth() + 1}월 ${a.getDate()}일 주${yy()}`; }
+  if (view === 'day' || view === 'one') return `${m}월 ${t.getDate()}일${yy()}`; if (view === 'week') { const a = D(monday(date)); return `${a.getMonth() + 1}월 ${a.getDate()}일 주${yy()}`; }
   if (view === 'year') return yearOf() + '년'; if (view === 'sheep') return cfg().name || '복슬이'; return m + '월' + yy();
 }
 /* ───────── 그리기 ───────── */
@@ -252,11 +277,11 @@ function render() {
   const V = VIEWS[view], mv = view !== 'sheep', cm = date.slice(0, 7);
   const T = (act, ic, l, x = '') => `<button class="bt" data-a="${act}" aria-label="${l}" title="${l}" ${x}>${line(ic, 20)}</button>`, U = undo.length ? '' : 'disabled';
   de.dataset.bar = look().bar === 'left' ? 'left' : 'right';
-  $('#nav').innerHTML = `<div class="grip x">${line('grip', 20)}${glass ? T('hidewin', 'minus', '창 내리기') : ''}</div>` + Object.entries(VIEWS).map(([k, v]) => `<button class="nv" data-a="go" data-v="${k}" ${k === view ? 'aria-current="page"' : ''}>${art(NAV[k])}<span>${v[0]}</span></button>`).join('') +
-  `<div class="x">${mv ? `<hr><b class="when">${esc(title())}</b><div class="g2">${T('prev', 'left', '이전')}${T('next', 'right', '다음')}</div>${date !== clampD(today()) ? '<button class="wide" data-a="today">오늘로</button>' : ''}` : ''}${hasCv() ? `<button class="wide deco" data-a="tray" aria-pressed="${tray.open}">${icon('spark')}꾸미기</button>` : ''}<hr><div class="g3" role="group" aria-label="표지 색">${SKINS.map(x => `<button data-a="skinq" data-k="${x[0]}" style="--a:${x[2]};--b:${x[3]}" aria-label="${x[1]} 표지" title="${x[1]}" aria-pressed="${de.dataset.skin === x[0]}"></button>`).join('')}</div><hr><div class="g2">${T('undo', 'undo', '되돌리기', U)}${T('search', 'search', '검색')}${T('lock', 'lock', '표지 덮기')}${T('settings', 'gear', '설정')}</div><button class="sync" data-a="settings" data-k="sync"><i></i><span></span></button></div>`;
-  $('#top').innerHTML = (mv ? `<button class="tool" data-a="prev" aria-label="이전">${line('left')}</button>` : '') + `<h2>${esc(title())}</h2>` + (mv ? `<button class="tool" data-a="next" aria-label="다음">${line('right')}</button>` + (date !== clampD(today()) ? `<button class="pill today" data-a="today">오늘로</button>` : '') : '') + `<span class="sp"></span><button class="tool" data-a="undo" aria-label="되돌리기" ${undo.length ? '' : 'disabled'}>${line('undo')}</button><button class="tool" data-a="search" aria-label="검색">${line('search')}</button><button class="tool" data-a="lock" aria-label="표지 덮기">${line('lock')}</button><button class="tool gear" data-a="settings" aria-label="설정">${line('gear')}</button>`;
-  const [l, r] = { day: [vPlan, vDiary], month: [vCal, vBoard], week: [() => vDays(monday(date), 4), () => vDays(plus(monday(date), 4), 3) + vWeekMemo()], year: [vPixel, vYear], book: [vHabit, vTable], sheep: [vSheep, vGift] }[view];
-  const sd = V[3] === 'stack' ? '' : side[view] || V[3];
+  $('#nav').innerHTML = `<div class="grip x">${line('grip', 20)}${glass ? T('hidewin', 'minus', '창 내리기') : ''}</div>` + Object.entries(VIEWS).filter(x => x[0] !== 'day').map(([k, v]) => `<button class="nv" data-a="go" data-v="${k}" ${k === view || k === 'one' && view === 'day' ? 'aria-current="page"' : ''}>${art(NAV[k] || NAV.day)}<span>${v[0]}</span></button>`).join('') +
+  `<div class="x">${mv ? `<hr><b class="when">${esc(title())}</b><div class="g2">${T('prev', 'left', '이전')}${T('next', 'right', '다음')}</div>${date !== cur() ? '<button class="wide" data-a="today">오늘로</button>' : ''}` : ''}${hasCv() ? `<button class="wide deco" data-a="tray" aria-pressed="${tray.open}">${icon('spark')}꾸미기</button>` : ''}<hr><div class="g3" role="group" aria-label="표지 색">${SKINS.map(x => `<button data-a="skinq" data-k="${x[0]}" style="--a:${x[2]};--b:${x[3]}" aria-label="${x[1]} 표지" title="${x[1]}" aria-pressed="${de.dataset.skin === x[0]}"></button>`).join('')}</div><hr><div class="g2">${T('undo', 'undo', '되돌리기', U)}${T('search', 'search', '검색')}${T('lock', 'lock', '표지 덮기')}${T('settings', 'gear', '설정')}</div><button class="sync" data-a="settings" data-k="sync"><i></i><span></span></button></div>`;
+  $('#top').innerHTML = (mv ? `<button class="tool" data-a="prev" aria-label="이전">${line('left')}</button>` : '') + `<h2>${esc(title())}</h2>` + (mv ? `<button class="tool" data-a="next" aria-label="다음">${line('right')}</button>` + (date !== cur() ? `<button class="pill today" data-a="today">오늘로</button>` : '') : '') + `<span class="sp"></span><button class="tool" data-a="undo" aria-label="되돌리기" ${undo.length ? '' : 'disabled'}>${line('undo')}</button><button class="tool" data-a="search" aria-label="검색">${line('search')}</button><button class="tool" data-a="lock" aria-label="표지 덮기">${line('lock')}</button><button class="tool gear" data-a="settings" aria-label="설정">${line('gear')}</button>`;
+  const [l, r] = { one: [vOne, () => ''], day: [vPlan, vDiary], month: [vCal, vBoard], week: [() => vDays(monday(date), 4), () => vDays(plus(monday(date), 4), 3) + vWeekMemo()], year: [vPixel, vYear], book: [vHabit, vTable], sheep: [vSheep, vGift] }[view];
+  de.dataset.view = view; const sd = V[3] === 'stack' || V[3] === 'solo' ? '' : side[view] || V[3];
   const ty = Math.max(2027, yearOf()), y2 = n => '’' + String(n).slice(2), tabs = [[`${ty - 1}-12`, y2(ty - 1), '#fff'], ...MONTHC.map((c, i) => [`${ty}-${pad(i + 1)}`, i + 1, c]), ...(ty < 2050 ? [[`${ty + 1}-01`, y2(ty + 1), '#fff']] : [])];
   $('#book').innerHTML = `<div class="binder"><div class="tabs">${tabs.map(t => `<button data-a="mtab" data-m="${t[0]}" style="--t:${t[2]}" ${mv && t[0] === cm ? 'aria-current="true"' : ''} aria-label="${t[0].slice(0, 4)}년 ${+t[0].slice(5)}월">${t[1]}</button>`).join('')}</div>${sd ? `<div class="flip"><button data-a="side" data-s="l" aria-pressed="${sd === 'l'}">${V[1]}</button><button data-a="side" data-s="r" aria-pressed="${sd === 'r'}">${V[2]}</button></div>` : ''}<div class="spread ${sd ? '' : 'stack'}" data-side="${sd}"><div class="page l">${l()}</div><div class="page r ${hasCv() ? 'cvp' : ''}">${r()}</div><div class="rings">${'<i></i>'.repeat(6)}</div></div></div>`;
   $('#fab').hidden = !hasCv(); $('#tray').classList.toggle('open', tray.open && hasCv());
@@ -286,20 +311,21 @@ function remote() {
   }
   render(); if ($('#dlg').open) dirty = true;
 }
-document.addEventListener('focusout', () => setTimeout(() => { if (dirty && !typing() && !busy) render(); }, 60));
+const settle = () => setTimeout(() => { if (!dirty || typing() || busy) return; if (held) return settle(); render(); }, 60);
+document.addEventListener('focusout', settle); addEventListener('pointerdown', () => held = true, true); for (const x of ['pointerup', 'pointercancel']) addEventListener(x, () => held = false, true);
 document.addEventListener('compositionstart', () => composing = true); document.addEventListener('compositionend', () => composing = false);
 
 /* ───────── 이동 ───────── */
 let hashing = false;
 function go(v, d) {
-  if (v && VIEWS[v]) view = v; if (d) date = clampD(d);
+  if (v && VIEWS[v]) view = v; part = ''; if (d) date = clampD(d);
   sel = null; edit = false; const h = '#' + view + '-' + date; if (location.hash !== h) { hashing = true; try { history.replaceState(null, '', h); } catch { location.hash = h; } hashing = false; }
   ['#main', '.spread', '.page.l', '.page.r'].forEach(q => { const n = $(q); if (n) n.scrollTop = 0; }); render(); drawTray(); watchInk(cvKey());
 }
 const fromHash = () => { const m = location.hash.match(/^#([a-z]+)-(\d{4}-\d\d-\d\d)$/); if (m && VIEWS[m[1]] && !isNaN(D(m[2]))) { view = m[1]; date = clampD(m[2]); return true; } };
 addEventListener('hashchange', () => { if (!hashing && fromHash()) go(); });
 const shiftM = n => { const [y, m] = month().split('-').map(Number), x = new Date(y, m - 1 + n, 1), t = Math.min(+date.slice(8), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()); return iso(new Date(x.getFullYear(), x.getMonth(), t)); };
-const step = n => go(null, view === 'day' ? plus(date, n) : view === 'week' ? plus(date, n * 7) : shiftM(view === 'year' ? n * 12 : n));
+const step = n => go(null, view === 'day' || view === 'one' ? plus(date, n) : view === 'week' ? plus(date, n * 7) : shiftM(view === 'year' ? n * 12 : n));
 
 /* ───────── 꾸미기 ───────── */
 let fresh = '';
@@ -409,7 +435,7 @@ function search(q = '') {
   open(head('검색') + `<input id="sq" class="fld" type="search" placeholder="일기, 할 일, 메모, 노래" aria-label="검색어" autocomplete="off"><div id="sr" style="margin-top:10px"></div>`);
   $('#sq').oninput = e => {
     const s = e.target.value.trim().toLowerCase(), out = [];
-    if (s) for (const k of Object.keys(S.days).sort().reverse()) { const d = S.days[k]; for (const v of [d.text, d.song, ...list(d.todos, 't').map(x => x.t), ...list(d.events, 't').map(x => x.t), ...list(d.items, 't').map(x => x.v)]) { const i = v ? String(v).toLowerCase().indexOf(s) : -1; if (i >= 0) { out.push([k, String(v).slice(Math.max(0, i - 14), i + 60)]); break; } } }
+    if (s) for (const k of Object.keys(S.days).sort().reverse()) { const d = S.days[k]; for (const v of [d.line, d.text, d.song, ...list(d.todos, 't').map(x => x.t), ...list(d.events, 't').map(x => x.t), ...list(d.items, 't').map(x => x.v)]) { const i = v ? String(v).toLowerCase().indexOf(s) : -1; if (i >= 0) { out.push([k, String(v).slice(Math.max(0, i - 14), i + 60)]); break; } } }
     $('#sr').innerHTML = out.slice(0, 60).map(o => `<button class="res" data-a="open" data-d="${o[0]}"><b>${+o[0].slice(5, 7)}월 ${+o[0].slice(8)}일</b>${esc(o[1])}</button>`).join('') || (s ? '<p class="empty">찾는 기록이 없어요.</p>' : '');
   }; $('#sq').focus();
 }
@@ -427,7 +453,7 @@ function desktop() {
 /* 표지 */
 function cover(tip) {
   const c = $('#cover'); c.className = ''; document.body.classList.add('covered');
-  c.innerHTML = `<div class="cb"><h1>${thisYear()}<small>${esc(cfg().name || '복슬이')} 다이어리</small></h1><img src="${stickerSrc(cfg().hat ? 'r_' + cfg().hat + '1' : 'sh1')}" style="width:74%;left:20%;bottom:12%" alt="분홍 양">${[['cherry', 10, 41, 25, -14], ['ribbon', 75, 36, 25, 13], ['star', 77, 72, 23, 10], ['tulip', 8, 70, 25, -9]].map(s => `<img src="${stickerSrc(s[0])}" style="left:${s[1]}%;top:${s[2]}%;width:${s[3]}%;transform:rotate(${s[4]}deg)" alt="">`).join('')}<div class="tip">${tip}</div></div>`;
+  c.innerHTML = `<div class="cb"><h1>${thisYear()}<small>${esc(cfg().name || '복슬이')} 다이어리</small></h1><img src="${stickerSrc(cfg().hat ? 'r_' + cfg().hat + '1' : 'sh1')}" style="width:74%;left:20%;bottom:12%" alt="분홍 양">${(look().skin === 'linen' ? [] : [['cherry', 10, 41, 25, -14], ['ribbon', 75, 36, 25, 13], ['star', 77, 72, 23, 10], ['tulip', 8, 70, 25, -9]]).map(s => `<img src="${stickerSrc(s[0])}" style="left:${s[1]}%;top:${s[2]}%;width:${s[3]}%;transform:rotate(${s[4]}deg)" alt="">`).join('')}<div class="tip">${tip}</div></div>`;
 }
 const uncover = () => { const c = $('#cover'); c.classList.add('go'); document.body.classList.remove('covered'); setTimeout(() => c.classList.add('gone'), 850); };
 $('#cover').onclick = uncover; $('#cover').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') uncover(); };
@@ -436,8 +462,8 @@ $('#cover').onclick = uncover; $('#cover').onkeydown = e => { if (e.key === 'Ent
 function tick() { const c = $('#clock'), t = cfg().timer; if (!c) return; if (!t) { c.textContent = ''; return; } const s = Math.max(0, (Date.now() - t.at) / 1000 | 0); c.textContent = `${s / 3600 | 0}:${pad((s / 60 | 0) % 60)}:${pad(s % 60)}`; }
 setInterval(tick, 1000);
 /* 켜 둔 채로 날이 바뀌면 오늘(새해면 새 연도)로 넘기기. 쓰는 중이면 기다림 */
-let lastDay = today();
-setInterval(() => { const t = today(); if (t === lastDay || typing() || dlg.open || busy) return; const was = date === clampD(lastDay); lastDay = t; if (was) go(null, t); else render(); if (!$('#cover').classList.contains('go')) cover('오늘도 와 줘서 고마워'); }, 20000);
+let lastDay = today(), lastLog = logDay();
+setInterval(() => { const t = today(), l = logDay(); if (t === lastDay && l === lastLog || typing() || dlg.open || busy) return; const was = date === clampD(view === 'one' || view === 'day' ? lastLog : lastDay); lastDay = t; lastLog = l; const old = date; if (was) go(null, cur()); else render(); if (date !== old && !$('#cover').classList.contains('go')) cover('오늘도 와 줘서 고마워'); }, 20000);
 function endTimer(t) {
   const end = Math.min(Date.now(), t.at + 12 * 36e5), by = {}; let n = 0;
   for (let x = Math.floor(t.at / 6e5) * 6e5; x < end; x += 6e5) { const on = Math.min(end, x + 6e5) - Math.max(t.at, x); if (on < 3e5) continue; const d = new Date(x), h = d.getHours(), k = h < 6 ? plus(iso(d), -1) : iso(d); (by[k] ||= {})[((h + 18) % 24) * 6 + (d.getMinutes() / 10 | 0)] = t.s; n++; }
@@ -449,7 +475,8 @@ function endTimer(t) {
 const upd = (col, id, d) => { patch(col, id, d, { undo: true }); render(); };
 const setI = d => { put(sel, d); render(); };
 const ACT = {
-  go: t => go(t.dataset.v), open: t => { if (dlg.open) dlg.close(); go('day', t.dataset.d); }, prev: () => step(-1), next: () => step(1), today: () => go(null, today()),
+  go: t => { const v = t.dataset.v; if (v === 'one' && view !== 'day') return go('one', logDay()); go(v); }, diary: () => go('day'), oday: t => go('one', t.dataset.d), part: t => { part = t.dataset.k; render(); }, use: t => upd('meta', 'settings', { use: t.dataset.k }),
+  carry: () => upd('days', date, { todos: { one: { t: get('days', plus(date, -1)).todos.one.t, d: 0, o: 0 } } }), open: t => { if (dlg.open) dlg.close(); go('day', t.dataset.d); }, prev: () => step(-1), next: () => step(1), today: () => go(null, cur()),
   mtab: t => { const m = t.dataset.m, d = m === month() ? date : m === today().slice(0, 7) ? today() : m + '-01'; go(view === 'book' ? 'book' : 'month', d); },
   side: t => { side[view] = t.dataset.s; deselect(); render(); }, undo: () => { const u = undo.pop(); if (!u) return; patch(u.col, u.id, u.data, { fast: true }); sel = null; render(); drawTray(); },
   lock: () => { if (typing()) document.activeElement.blur(); cover('눌러서 열기'); $('#cover').focus(); }, settings, search: () => search(), close: () => dlg.close(),
@@ -489,7 +516,8 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-a]'); if (t && !t.disabled) ACT[t.dataset.a]?.(t);
 });
 document.addEventListener('submit', e => {
-  e.preventDefault(); const f = e.target, k = f.dataset.form, i = $('input:not([type=date]):not([type=time])', f), v = i.value.trim(), o = Date.now(), id = uid(); if (!v) return i.focus(); const fid = i.id; i.value = '';
+  e.preventDefault(); const f = e.target, k = f.dataset.form, i = $('input:not([type=date]):not([type=time])', f); if (k === 'one') { if (i.id === 'o1' && !i.value.trim()) return i.focus(); const d = get('days', date); if (i.id === 'o2' && !i.value.trim() && !d.mood) return i.focus(); i.blur(); keepNow(); render(); $('.os').classList.add('hop'); return; }
+  const v = i.value.trim(), o = Date.now(), id = uid(); if (!v) return i.focus(); const fid = i.id; i.value = '';
   if (k === 'todo') upd('days', f.dataset.d, { todos: { [id]: { t: v, d: 0, o } } });
   if (k === 'ev') { const h = $('#nh').value; $('#nh').value = ''; upd('days', date, { events: { [id]: { t: v, h, c: evDate(date).length % 7, o } } }); }
   if (k === 'goal') upd('boards', month(), { goals: { [id]: { t: v, d: 0, o } } }); if (k === 'bucket') upd('meta', 'bucket', { list: { [id]: { t: v, d: 0, o, y: Math.max(2027, yearOf()) } } });
@@ -501,8 +529,9 @@ document.addEventListener('submit', e => {
 document.addEventListener('input', e => {
   const t = e.target; if (t.id === 'penw') { tray.pen.w = +t.value; return; } if (t.id === 'word') { tray.word = t.value; return; }
   const f = t.dataset.f; if (!f) return; const [col, id, path] = f.split('|'), ks = path.split('.'); const d = {}; let o = d; ks.forEach((k, i) => { o = o[k] = i === ks.length - 1 ? t.value : {}; }); patch(col, id, d);
-  if (t.matches('.txt')) fit(); if (dlg.contains(t)) dirty = true; if (col === 'meta' && id === 'tt') { t.classList.toggle('f', !!t.value.trim()); t.style.setProperty('--c', t.value.trim() ? hue(t.value) : 'var(--soft)'); }
+  if (t.matches('.txt')) fit(); if (dlg.contains(t) || view === 'one') dirty = true; if (col === 'meta' && id === 'tt') { t.classList.toggle('f', !!t.value.trim()); t.style.setProperty('--c', t.value.trim() ? hue(t.value) : 'var(--soft)'); }
 });
+document.addEventListener('change', e => { const f = e.target.dataset?.f; if (f?.endsWith('|todos.one.t') && !e.target.value.trim()) { const [c, id] = f.split('|'); patch(c, id, { todos: { one: null } }); dirty = true; } });   // 비우면 할 일에서도 지움
 document.addEventListener('keydown', e => {
   const inF = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName); if (dlg.open || !$('#cover').classList.contains('go')) return;
   if (inF) { if (e.key === 'Escape') { e.target.blur(); deselect(); } return; }
@@ -519,5 +548,5 @@ document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="
 $('#fab').innerHTML = `<img src="${stickerSrc('spark')}" alt="">꾸미기`;
 fromHash(); render(); drawTray(); cover('오늘도 와 줘서 고마워'); connect(); desktop();
 if (matchMedia('(prefers-reduced-motion:reduce)').matches) uncover(); else { const t0 = Date.now(), t = setInterval(() => { const el = Date.now() - t0; if (el > 1500 && ready || el > 5000) { clearInterval(t); if (!$('#cover').classList.contains('go')) uncover(); } }, 150); }
-window.bokslApp = { $, $$, S, ACT, dlg, open, head, line, esc, toast, patch, cfg, look, own, setLook, LS, render, restore, go, today, badge, keepNow, flushAll, typing, SKINS, FONTS, PAPERS, stickerSrc, downloads: () => downloads, fit };
+window.bokslApp = { $, $$, S, ACT, dlg, open, head, line, esc, toast, patch, cfg, look, own, setLook, LS, render, restore, go, today, logDay, USES, use, badge, keepNow, flushAll, typing, SKINS, FONTS, PAPERS, stickerSrc, downloads: () => downloads, fit };
 }

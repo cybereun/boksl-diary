@@ -13,7 +13,7 @@
   const P = {
     look() {
       const s = A.look(), sk = document.documentElement.dataset.skin;
-      return `<h4>표지</h4><div class="skins">${A.SKINS.map(x => `<button data-a="s_skin" data-k="${x[0]}" style="--a:${x[2]};--b:${x[3]};${x[0] === 'night' ? '' : 'color:#4b2430'}" aria-pressed="${sk === x[0]}">${x[1]}</button>`).join('')}</div>
+      return `<h4>쓰는 방식</h4>${chips('use', A.use(), A.USES)}<p class="note">고른 것에 맞는 칸만 보여 줘요. 이미 적은 기록은 숨기거나 지우지 않아요.</p><h4>표지</h4><div class="skins">${A.SKINS.map(x => `<button data-a="s_skin" data-k="${x[0]}" style="--a:${x[2]};--b:${x[3]};${x[0] === 'night' ? '' : 'color:#4b2430'}" aria-pressed="${sk === x[0]}">${x[1]}</button>`).join('')}</div>
       <h4>손글씨</h4><div class="fonts">${A.FONTS.map(x => `<button data-a="s_font" data-k="${x[0]}" style="font-family:'${x[0]}'" aria-pressed="${(s.font || 'Gaegu') === x[0]}">${x[1]}</button>`).join('')}</div>
       <h4>도구바 위치</h4>${chips('s_bar', s.bar || 'right', [['right', '오른쪽'], ['left', '왼쪽']])}
       <h4>양 이름</h4><input class="fld" data-f="meta|settings|name" value="${esc(A.cfg().name || '')}" placeholder="복슬이" maxlength="12" aria-label="양 이름">
@@ -119,7 +119,7 @@
   async function installNow() { if (going) return; going = true; bar('저장하고 새 버전을 설치하는 중이에요'); if (document.activeElement?.blur) document.activeElement.blur(); A.keepNow(); await A.flushAll(); try { await backupNow('before-update'); await Promise.race([Y.now(), new Promise(r => setTimeout(r, 4000))]); } catch {} N.install(); setTimeout(() => { going = false; bar(''); }, 60000); }
   A.ACT.u_later = () => { later = true; count = null; bar(''); toast('앱을 끝낼 때 설치할게요'); };
   if (N) {
-    N.on((k, v) => { if (k === 'settings') window.bokslSettings(v); if (k === 'today') A.go('day', A.today()); if (k === 'update') { up = v; if (isOpen() && tab === 'update') draw(true); if (v.state === 'available' && !later) bar(`새 버전 ${esc(v.version)}이 나왔어요 <button class="btn" data-a="u_get">설치하기</button><button class="btn sub" data-a="u_later">나중에</button>`); if (v.state === 'downloading') bar(''); if (v.state === 'ready') { later = false; count = null; } } });
+    N.on((k, v) => { if (k === 'settings') window.bokslSettings(v); if (k === 'today') A.go('one', A.logDay()); if (k === 'update') { up = v; if (isOpen() && tab === 'update') draw(true); if (v.state === 'available' && !later) bar(`새 버전 ${esc(v.version)}이 나왔어요 <button class="btn" data-a="u_get">설치하기</button><button class="btn sub" data-a="u_later">나중에</button>`); if (v.state === 'downloading') bar(''); if (v.state === 'ready') { later = false; count = null; } } });
     N.info().then(i => { info = i; up ||= i.update; }); N.prefs().then(p => { prefs = p; });
     setInterval(() => {
       if (up?.state !== 'ready' || later || going) return;
