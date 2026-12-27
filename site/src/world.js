@@ -10,7 +10,7 @@ export async function start() {
   gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(30, 1, .1, 80); cam.position.z = 11;
   scene.add(new T.HemisphereLight(0xffffff, 0xffd0dc, 2.1));
-  const sun = new T.DirectionalLight(0xfff4e6, 2.3); sun.position.set(-4, 7, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 5; sun.shadow.bias = -.002; sun.shadow.normalBias = .03;
+  const sun = new T.DirectionalLight(0xfff4e6, 2.3); sun.position.set(-4, 7, 9); sun.castShadow = true; sun.shadow.mapSize.setScalar(innerWidth > 860 ? 2048 : 1024); sun.shadow.radius = 5; sun.shadow.bias = -.002; sun.shadow.normalBias = .03;
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 5, bottom: -5, near: 1, far: 24 }); scene.add(sun);
 
   /* 그림책 느낌: 세 단계 명암과 진한 테두리 */
@@ -143,7 +143,7 @@ export async function start() {
     const closed = p > 5.5, open = closed ? 0 : clamp(p); place(book, BOOK, Math.sin(t * .9) * .045); const lean = book.scale.x; book.position.x -= Math.cos(book.rotation.y) * (1 - open) * W / 2 * lean; book.position.z = wave * .3; book.rotation.y += px * .1; book.rotation.x += py * .07 - wave * .05; lid.rotation.y = -Math.PI * open; leaves.forEach((g, k) => g(closed ? 0 : clamp(p - 1 - k))); book.visible = p < 4.98 || p > 6.02;
     place(phone, PHONE, Math.sin(t * .9 + 1) * .05); phone.rotation.y += px * .16; phone.rotation.x += py * .1; phone.rotation.z = -.05; phone.visible = p > 4 && p < 6; lock.rotation.y = Math.sin(t * 1.1) * .35;
     /* 복슬이 */
-    const h = now - hopAt, up = h < .7 ? Math.sin(h / .7 * Math.PI) : 0; place(sheep, SHEEP); sheep.position.z = 1.15 * s0 + wave * .5; sheep.position.y += up * .5 * sheep.scale.x + wave * .5 * s0; if (!drag) { spinV *= Math.exp(-dt * 2.5); spin += spinV * dt; if (Math.abs(spinV) < .3) spin = mix(spin, Math.round(spin / 6.2832) * 6.2832, 1 - Math.exp(-dt * 2)); } sheep.rotation.y += spin + px * .28 + wave * SIDE[i] * .8; sheep.rotation.x = py * .12;
+    const h = now - hopAt, up = h < .7 ? Math.sin(h / .7 * Math.PI) : 0; place(sheep, SHEEP); sheep.position.z = (1.15 + wave * 2) * s0; sheep.position.y += up * .5 * sheep.scale.x - wave * .15 * s0; if (!drag) { spinV *= Math.exp(-dt * 2.5); spin += spinV * dt; if (Math.abs(spinV) < .3) spin = mix(spin, Math.round(spin / 6.2832) * 6.2832, 1 - Math.exp(-dt * 2)); } sheep.rotation.y += spin + px * .28 + wave * SIDE[i] * .8; sheep.rotation.x = py * .12;
     const q = Math.sin(t * 2.1) * .013 - (h < .12 ? .12 : 0) + up * .05; body.scale.set(1 - q, 1 + q, 1 - q); body.rotation.z = Math.sin(t * 1.05) * .025; const blink = (t % 4.3) < .16 && t > 1 ? .35 : 1; for (const e of eyes) e.scale.y = blink;
     for (const m of fluff) if (m.visible) { const u = m.userData; u.v.y -= dt * 4.5; m.position.addScaledVector(u.v, dt * Math.max(.5, u.s)); u.s -= dt * .75; if (u.s <= .02) m.visible = false; else m.scale.setScalar(u.s); }
     /* 스티커 */
