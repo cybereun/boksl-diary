@@ -33,6 +33,7 @@
       <h4>도구바 위치</h4>${chips('s_bar', s.bar || 'right', [['right', '오른쪽'], ['left', '왼쪽']])}
       <h4>양 이름</h4><input class="fld" data-f="meta|settings|name" value="${esc(A.cfg().name || '')}" placeholder="복슬이" maxlength="12" aria-label="양 이름">
       <h4>매일 쓰는 속지</h4>${chips('s_paper', A.cfg().paper || 'line', A.PAPERS)}
+      <h4>책장 넘기기</h4>${row('종이처럼 넘기기', '날짜나 화면을 옮길 때 책장이 휘며 넘어가요.', tg('s_turn', Turn.on(), '종이처럼 넘기기'))}
       <h4>기기</h4>${row('이 기기만 다르게 꾸미기', '켜면 표지, 손글씨, 도구바 위치가 다른 기기를 따라가지 않아요.', tg('s_own', A.own(), '이 기기만 다르게 꾸미기'))}`;
     },
     win() {
@@ -119,6 +120,7 @@
     s_skin: t => { A.setLook({ skin: t.dataset.k }); draw(true); }, s_font: t => { A.setLook({ font: t.dataset.k }); draw(true); document.fonts.load(`20px '${t.dataset.k}'`).then(A.fit); }, s_bar: t => { A.setLook({ bar: t.dataset.k }); draw(true); },
     s_paper: t => { A.patch('meta', 'settings', { paper: t.dataset.k }); A.render(); draw(true); },
     s_home: t => { A.LS.set('bokslSpread', t.dataset.k === 'day' ? 1 : 0); A.home(); draw(true); },
+    s_turn: () => { localStorage.setItem('bokslTurn', Turn.on() ? '0' : '1'); draw(true); },
     s_own: () => { const s = A.look(); if (A.own()) localStorage.removeItem('bokslLook'); else A.LS.set('bokslLook', { skin: s.skin, font: s.font, bar: s.bar }); A.render(); draw(true); },
     s_size: t => { if (t.dataset.k === 'center') N.center(); else N.size(...t.dataset.k.split(',').map(Number)); }, s_try: () => N.notifyTest(), s_quit: async () => { await B.drain(); N.quit(); },
     l_copy: async () => { try { await navigator.clipboard.writeText(extra.lcode); toast('복사했어요'); } catch { toast('코드를 길게 눌러 복사해 주세요'); } }, l_file: () => A.downloads().save({ filename: '복슬-잠금-복구코드.txt', data: extra.lcode }).then(() => toast('저장했어요')).catch(() => {}),

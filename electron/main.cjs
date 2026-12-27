@@ -11,9 +11,9 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   const DATA = app.getPath('userData'), CFG = path.join(DATA, 'window.json'), BACK = path.join(DATA, 'backups');
-  const DEF = { onTop: false, opacity: 1, zoom: 1, through: false, closeToTray: true, autostart: false, hotkey: 'Control+Alt+B', reminder: '', update: 'auto', keep: 14, folder: '', bounds: null, quiet: { time: '', days: {} }, quietDone: '' };
+  const DEF = { onTop: true, topAsked: true, opacity: 1, zoom: 1, through: false, closeToTray: true, autostart: false, hotkey: 'Control+Alt+B', reminder: '', update: 'auto', keep: 14, folder: '', bounds: null, quiet: { time: '', days: {} }, quietDone: '' };
   let cfg = { ...DEF }, win, tray, quitting = false, updates, reminded = '', timer;
-  try { cfg = { ...DEF, ...JSON.parse(fs.readFileSync(CFG, 'utf8')) }; } catch {}
+  try { const c = JSON.parse(fs.readFileSync(CFG, 'utf8')); cfg = { ...DEF, ...c }; if (!c.topAsked) cfg.onTop = true; } catch {}   // 1.6: 늘 다른 창 위에. 예전 설정도 한 번만 바꾸고, 끄면 그대로 둠
   const atomic = async (file, data) => { await fsp.mkdir(path.dirname(file), { recursive: true }); const t = `${file}.${process.pid}.${Date.now()}.tmp`; await fsp.writeFile(t, data); await fsp.rename(t, file); };
   let saveT; const saveCfg = () => { clearTimeout(saveT); saveT = setTimeout(() => atomic(CFG, JSON.stringify(cfg)).catch(() => {}), 200); };
   const saveNow = () => { try { clearTimeout(saveT); fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(CFG, JSON.stringify(cfg)); } catch {} };
@@ -26,6 +26,13 @@ else {
     if (!b) { const w = Math.min(1160, p.width), h = Math.min(800, p.height); return { width: w, height: h, x: p.x + Math.round((p.width - w) / 2), y: p.y + Math.round((p.height - h) / 2) }; }
     const width = Math.min(Math.max(700, b.width), a.width), height = Math.min(Math.max(540, b.height), a.height);
     return { width, height, x: Math.min(Math.max(b.x, a.x), a.x + a.width - width), y: Math.min(Math.max(b.y, a.y), a.y + a.height - height) };
+  }
+  /* 꾸미기 서랍을 열면 그만큼 창을 넓혀, 다이어리를 가리지 않게 함. 저장하는 크기는 늘 서랍을 뺀 크기 */
+  let ext = 0, moved = 0; const plain = () => { const b = win.getBounds(); return { ...b, x: b.x + moved, width: b.width - ext }; };
+  function side(on) {
+    const b = plain(); if (!on === !ext) return; if (!on) { ext = moved = 0; win.setBounds(b); return; }
+    const z = win.webContents.getZoomFactor(), a = screen.getDisplayMatching(b).workArea, css = b.width / z, width = Math.round(Math.min(a.width, (css < 980 ? Math.max(css, 979) : css + 286) * z)); if (width <= b.width) return;
+    const x = Math.min(b.x, Math.max(a.x, a.x + a.width - width)); ext = width - b.width; moved = b.x - x; win.setBounds({ ...b, x, width });
   }
   let hotOK = true;
   function apply() {
@@ -63,7 +70,7 @@ else {
       webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false } });
     taskbarIcon();
     win.once('ready-to-show', () => { apply(); if (!process.argv.includes('--hidden')) show(); });
-    const keepB = () => { if (!win.isMinimized() && win.isVisible()) { cfg.bounds = win.getBounds(); saveCfg(); } }; win.on('moved', keepB); win.on('resize', keepB); win.on('move', keepB);
+    const keepB = () => { if (!win.isMinimized() && win.isVisible()) { cfg.bounds = plain(); saveCfg(); } }; win.on('moved', keepB); win.on('resize', keepB); win.on('move', keepB);
     win.on('close', e => { if (!quitting && cfg.closeToTray && !SMOKE) { e.preventDefault(); win.hide(); } });
     win.on('session-end', saveNow); for (const e of ['hide', 'minimize']) win.on(e, () => win.webContents.send('event', 'away'));
     win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\/(github\.com\/cybereun\/|boksl\.cybereunny\.workers\.dev)/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
@@ -79,13 +86,13 @@ else {
   const API = {
     info: () => ({ version: app.getVersion(), store: !!process.windowsStore, updates: updates.enabled, update: updates.state(), host: require('node:os').hostname(), hidden: process.argv.includes('--hidden') }),
     prefs: () => ({ ...cfg, hotOK }),
-    setPrefs: p => { for (const k of Object.keys(DEF)) if (!['bounds', 'folder', 'quiet', 'quietDone'].includes(k) && k in p && typeof p[k] === typeof DEF[k]) cfg[k] = p[k]; saveCfg(); apply(); menu(); updates.mode(cfg.update); return { ...cfg, hotOK }; },
+    setPrefs: p => { for (const k of Object.keys(DEF)) if (!['bounds', 'topAsked', 'folder', 'quiet', 'quietDone'].includes(k) && k in p && typeof p[k] === typeof DEF[k]) cfg[k] = p[k]; saveCfg(); apply(); menu(); updates.mode(cfg.update); return { ...cfg, hotOK }; },
     protect: async s => { await needCrypt(); return (await safeStorage.encryptStringAsync(String(s))).toString('base64'); },
     unprotect: async s => { await needCrypt(); return (await safeStorage.decryptStringAsync(Buffer.from(s, 'base64'))).result; },
     hide: () => win.hide(), quit: () => { quitting = true; app.quit(); },
-    size: (w, h) => { const b = win.getBounds(); win.setBounds(fitBounds({ ...b, width: Math.round(w), height: Math.round(h) })); },
+    side, size: (w, h) => { side(false); const b = win.getBounds(); win.setBounds(fitBounds({ ...b, width: Math.round(w), height: Math.round(h) })); },
     drag: (w, h) => { const b = win.getBounds(); win.setBounds({ ...b, width: Math.max(700, Math.round(w)), height: Math.max(540, Math.round(h)) }); },
-    center: () => win.setBounds(fitBounds({ ...fitBounds(null), width: win.getBounds().width, height: win.getBounds().height })),
+    center: () => { side(false); win.setBounds(fitBounds({ ...fitBounds(null), width: win.getBounds().width, height: win.getBounds().height })); },
     ignore: on => { if (cfg.through) win.setIgnoreMouseEvents(!!on, { forward: true }); },
     open: url => { if (/^https:\/\/(github\.com\/cybereun\/|boksl\.cybereunny\.workers\.dev)/.test(url)) return shell.openExternal(url); },
     checkUpdate: () => updates.check(true), download: () => updates.download(), install: () => { quitting = true; saveNow(); updates.install(!win.isVisible()); },

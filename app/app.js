@@ -334,7 +334,7 @@ function render() {
   const [l, r] = { one: [vOne, () => ''], day: [vPlan, vDiary], month: [vCal, vBoard], recap: [vRecap, () => ''], week: [() => recapBtn() + vDays(monday(date), 4), () => vDays(plus(monday(date), 4), 3) + vWeekMemo()], year: [vPixel, vYear], book: [vHabit, vTable], sheep: [vSheep, vGift] }[view];
   de.dataset.view = view; const sd = V[3] === 'stack' || V[3] === 'solo' ? '' : side[view] || V[3];
   const ty = Math.max(2027, yearOf()), y2 = n => '’' + String(n).slice(2), tabs = [[`${ty - 1}-12`, y2(ty - 1), '#fff'], ...MONTHC.map((c, i) => [`${ty}-${pad(i + 1)}`, i + 1, c]), ...(ty < 2050 ? [[`${ty + 1}-01`, y2(ty + 1), '#fff']] : [])];
-  $('#book').innerHTML = `<div class="binder"><div class="tabs">${tabs.map(t => `<button data-a="mtab" data-m="${t[0]}" style="--t:${t[2]}" ${mv && t[0] === cm ? 'aria-current="true"' : ''} aria-label="${t[0].slice(0, 4)}년 ${+t[0].slice(5)}월">${t[1]}</button>`).join('')}</div>${sd ? `<div class="flip"><button data-a="side" data-s="l" aria-pressed="${sd === 'l'}">${V[1]}</button><button data-a="side" data-s="r" aria-pressed="${sd === 'r'}">${V[2]}</button>${view === 'day' ? '<button data-a="first">한 줄</button>' : ''}</div>` : ''}${view === 'day' ? quietBar('ph') : ''}<div class="spread ${sd ? '' : 'stack'}" data-side="${sd}"><div class="page l">${l()}</div><div class="page r ${hasCv() ? 'cvp' : ''}">${r()}</div><div class="rings">${'<i></i>'.repeat(6)}</div></div></div>`;
+  $('#book').innerHTML = `<div class="binder"><div class="tabs">${tabs.map(t => `<button data-a="mtab" data-m="${t[0]}" style="--t:${t[2]}" ${mv && t[0] === cm ? 'aria-current="true"' : ''} aria-label="${t[0].slice(0, 4)}년 ${+t[0].slice(5)}월">${t[1]}</button>`).join('')}</div>${sd ? `<div class="flip"><button data-a="side" data-s="l" aria-pressed="${sd === 'l'}">${V[1]}</button><button data-a="side" data-s="r" aria-pressed="${sd === 'r'}">${V[2]}</button>${view === 'day' ? '<button data-a="first">한 줄</button>' : ''}</div>` : ''}${view === 'day' ? quietBar('ph') : ''}<div class="spread ${sd ? '' : 'stack'}" data-side="${sd}"><div class="page l">${l()}</div><div class="page r ${hasCv() ? 'cvp' : ''}">${r()}</div><div class="rings">${'<i></i>'.repeat(6)}</div>${mv && view !== 'book' ? '<button class="corner pv" data-a="prev" aria-label="앞 장으로" title="앞 장으로"></button><button class="corner nx" data-a="next" aria-label="다음 장으로" title="다음 장으로"></button>' : ''}</div></div>`;
   $('#fab').hidden = !hasCv(); $('#tray').classList.toggle('open', tray.open && hasCv());
   badge(); fit(); tick();
   if (key) { const n = $(key); if (n) { if (unsaved != null) n.value = unsaved; n.focus({ preventScroll: true }); try { if (pos) n.setSelectionRange(...pos); } catch {} } }
@@ -369,9 +369,11 @@ document.addEventListener('compositionstart', () => composing = true); document.
 /* ───────── 이동 ───────── */
 let hashing = false;
 function go(v, d) {
+  const from = [view, date], old = ready ? Turn.shot() : null;
   if (v && VIEWS[v]) view = v; part = ''; if (d) date = clampD(d);
   sel = null; edit = false; const h = '#' + view + '-' + date; if (location.hash !== h) { hashing = true; try { history.replaceState(null, '', h); } catch { location.hash = h; } hashing = false; }
   ['#main', '.spread', '.page.l', '.page.r'].forEach(q => { const n = $(q); if (n) n.scrollTop = 0; }); render(); drawTray(); watchInk(cvKey());
+  const vs = Object.keys(VIEWS), dv = vs.indexOf(view) - vs.indexOf(from[0]); if (dv || date !== from[1]) Turn.run(old, dv ? dv > 0 : date > from[1]);
 }
 /* 다이어리를 한 번 펼치면 그 뒤로는 늘 펼친 다이어리로 시작. 한 줄 화면은 다이어리 안의 버튼이나 설정으로 */
 const spread = () => !!LS.get('bokslSpread');
@@ -380,6 +382,11 @@ const fromHash = () => { const m = location.hash.match(/^#([a-z]+)-(\d{4}-\d\d-\
 addEventListener('hashchange', () => { if (!hashing && fromHash()) go(); });
 const shiftM = n => { const [y, m] = month().split('-').map(Number), x = new Date(y, m - 1 + n, 1), t = Math.min(+date.slice(8), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()); return iso(new Date(x.getFullYear(), x.getMonth(), t)); };
 const step = n => go(null, view === 'day' || view === 'one' ? plus(date, n) : view === 'week' || view === 'recap' ? plus(date, n * 7) : shiftM(view === 'year' ? n * 12 : n));
+
+/* 휴대폰: 옆으로 밀어 책장 넘기기. 스티커를 옮기거나 그리거나 글을 쓰는 중에는 넘기지 않음 */
+let swipe = null;
+$('#book').addEventListener('touchstart', e => { const t = e.target, p = e.touches[0]; swipe = e.touches.length > 1 || view === 'sheep' || typing() || busy || sel || tray.pen && tray.open || t.closest('.it,.tabs,.flip,#ten,.sel,.tb,select,input') ? null : [p.clientX, p.clientY, Date.now()]; }, { passive: true });
+$('#book').addEventListener('touchend', e => { if (!swipe) return; const p = e.changedTouches[0], dx = p.clientX - swipe[0], dy = p.clientY - swipe[1], ms = Date.now() - swipe[2]; swipe = null; if (ms > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return; e.preventDefault(); step(dx < 0 ? 1 : -1); });
 
 /* ───────── 꾸미기 ───────── */
 let fresh = '';
@@ -450,7 +457,8 @@ const TT = [['st', '스티커'], ['note', '포스트잇'], ['tape', '테이프']
 const PENC = ['#4b2430', '#e6324b', '#ff7a1a', '#ffcf3f', '#2f9e55', '#1779b8', '#e4569b', '#ffffff'];
 const putA = o => `data-a="put" data-put="${esc(JSON.stringify(o))}"`;
 function drawTray() {
-  const T = tray, el = $('#tray'); if (!T.open || !hasCv()) { el.classList.remove('open'); el.innerHTML = ''; return; } el.classList.add('open');
+  const T = tray, el = $('#tray'), wide = T.open && hasCv() && !document.body.classList.contains('covered'); if (NAT && wide !== T.wide) { T.wide = wide; NAT.side(wide); }
+  if (!T.open || !hasCv()) { el.classList.remove('open'); el.innerHTML = ''; return; } el.classList.add('open');
   const sy = $('.bd', el)?.scrollTop || 0, sx = $('.tt', el)?.scrollLeft || 0, was = el.dataset.tab;
   const stk = ids => ids.map(k => `<button ${putA({ t: 's', k })} aria-label="스티커 붙이기"><img src="${stickerSrc(k)}" alt=""></button>`).join('');
   const tx = v => `<button ${putA({ t: 'x', k: T.txs, c: TXC.indexOf(T.txc), v })}><span class="tx ${T.txs}" style="--c:${T.txc}">${esc(v)}</span></button>`;
