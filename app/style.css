@@ -276,6 +276,8 @@ dialog h4{font-size:18px;margin:20px 0 8px}
 .ow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.ow button{border-radius:14px;padding:6px 0;font:14px var(--ttl);color:var(--mute);display:grid;justify-items:center;gap:2px}.ow img,.ow i{width:36px;height:36px}.ow i{display:grid;place-items:center;font-style:normal;color:var(--ink);border-radius:50%;background:var(--soft)}.ow i.w{background:var(--acc);color:var(--accink)}.ow button[aria-current]{box-shadow:inset 0 0 0 2px var(--acc);color:var(--ink)}.ow button:disabled{opacity:.35}
 .open{width:100%;margin-top:10px;min-height:46px}.open .ic{width:26px;height:26px}
 .ou{margin-top:20px;padding-top:16px;border-top:1.5px solid var(--line)}.ou b{font:19px var(--ttl);display:block}.ou small{color:var(--mute);font-size:14px}.ou .chips{margin-top:10px}
+.first{margin-left:auto;min-height:36px;padding:0 13px;font-size:15px}
+@media(max-width:979px){.sec .first{display:none}}
 .wd p.ln{color:var(--acc);font-weight:700}
 @media(max-width:1179px){
   #tray{position:absolute;right:134px;top:18px;bottom:26px;z-index:20;box-shadow:0 10px 34px #0006}[data-bar=left] #tray{right:20px}

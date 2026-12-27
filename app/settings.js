@@ -28,7 +28,7 @@
     },
     look() {
       const s = A.look(), sk = document.documentElement.dataset.skin;
-      return `<h4>쓰는 방식</h4>${chips('use', A.use(), A.USES)}<p class="note">고른 것에 맞는 칸만 보여 줘요. 이미 적은 기록은 숨기거나 지우지 않아요.</p><h4>표지</h4><div class="skins">${A.SKINS.map(x => `<button data-a="s_skin" data-k="${x[0]}" style="--a:${x[2]};--b:${x[3]};${x[0] === 'night' ? '' : 'color:#4b2430'}" aria-pressed="${sk === x[0]}">${x[1]}</button>`).join('')}</div>
+      return `<h4>앱을 열면</h4>${chips('s_home', A.spread() ? 'day' : 'one', [['day', '펼친 다이어리'], ['one', '오늘 한 줄']])}<h4>쓰는 방식</h4>${chips('use', A.use(), A.USES)}<p class="note">고른 것에 맞는 칸만 보여 줘요. 이미 적은 기록은 숨기거나 지우지 않아요.</p><h4>표지</h4><div class="skins">${A.SKINS.map(x => `<button data-a="s_skin" data-k="${x[0]}" style="--a:${x[2]};--b:${x[3]};${x[0] === 'night' ? '' : 'color:#4b2430'}" aria-pressed="${sk === x[0]}">${x[1]}</button>`).join('')}</div>
       <h4>손글씨</h4><div class="fonts">${A.FONTS.map(x => `<button data-a="s_font" data-k="${x[0]}" style="font-family:'${x[0]}'" aria-pressed="${(s.font || 'Gaegu') === x[0]}">${x[1]}</button>`).join('')}</div>
       <h4>도구바 위치</h4>${chips('s_bar', s.bar || 'right', [['right', '오른쪽'], ['left', '왼쪽']])}
       <h4>양 이름</h4><input class="fld" data-f="meta|settings|name" value="${esc(A.cfg().name || '')}" placeholder="복슬이" maxlength="12" aria-label="양 이름">
@@ -112,6 +112,7 @@
     s_pane: t => { grab(); extra.err = ''; extra.drop = ''; pane = t.dataset.k || ''; draw(); load(); },
     s_skin: t => { A.setLook({ skin: t.dataset.k }); draw(true); }, s_font: t => { A.setLook({ font: t.dataset.k }); draw(true); document.fonts.load(`20px '${t.dataset.k}'`).then(A.fit); }, s_bar: t => { A.setLook({ bar: t.dataset.k }); draw(true); },
     s_paper: t => { A.patch('meta', 'settings', { paper: t.dataset.k }); A.render(); draw(true); },
+    s_home: t => { A.LS.set('bokslSpread', t.dataset.k === 'day' ? 1 : 0); A.home(); draw(true); },
     s_own: () => { const s = A.look(); if (A.own()) localStorage.removeItem('bokslLook'); else A.LS.set('bokslLook', { skin: s.skin, font: s.font, bar: s.bar }); A.render(); draw(true); },
     s_size: t => { if (t.dataset.k === 'center') N.center(); else N.size(...t.dataset.k.split(',').map(Number)); }, s_try: () => N.notifyTest(), s_quit: async () => { await B.drain(); N.quit(); },
     l_copy: async () => { try { await navigator.clipboard.writeText(extra.lcode); toast('복사했어요'); } catch { toast('코드를 길게 눌러 복사해 주세요'); } }, l_file: () => A.downloads().save({ filename: '복슬-잠금-복구코드.txt', data: extra.lcode }).then(() => toast('저장했어요')).catch(() => {}),
