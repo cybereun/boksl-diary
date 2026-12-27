@@ -27,9 +27,16 @@
   }
   const alarm = (items, on) => pick(items, on, lead), show = (items, on) => pick(items, on, x => [0, ...lead(x)]);
   function plan(items, from, n) { const out = []; for (let i = 0; i < n; i++) { const d = day(num(from) + i), p = alarm(items, d); if (p) out.push([d, p]); } return out; }
+  /* 내 주기: 시작한 날들(최근 것부터)과 앞으로의 예정일 */
+  const starts = x => [...new Set([x.d, ...Object.keys(x.log || {}).filter(k => x.log[k])])].filter(k => !isNaN(num(k))).sort().reverse();
+  const gaps = x => { const s = starts(x); return s.slice(0, -1).map((k, i) => num(k) - num(s[i + 1])); };
+  function ahead(x, from, n) { const out = []; let f = from; while (out.length < n) { const d = next(x, f); if (!d) break; out.push(d); f = day(num(d) + 1); } return out; }
+  /* 시작한 날 더하기, 빼기: 가장 최근 것은 d에, 나머지는 log에 */
+  const addStart = (x, d) => !x.d ? { d } : d === x.d ? {} : d > x.d ? { d, log: { [x.d]: 1, [d]: null } } : { log: { [d]: 1 } };
+  const dropStart = (x, d) => { if (d !== x.d) return { log: { [d]: null } }; const p = starts(x).find(k => k !== d) || ''; return { d: p, ...(p ? { log: { [p]: null } } : {}) }; };
   const when = n => ['오늘', '내일', '이틀 뒤', '사흘 뒤'][n] || (n === 7 ? '일주일 뒤' : n + '일 뒤');
   const kind = x => KINDS[x.k] || KINDS.etc, name = x => String(x.n || '').trim() || kind(x)[0] || '적어 둔 일정';
   const text = p => `${when(p.left)}, ${name(p.x)}${p.more ? ` 외 ${p.more}개` : ''}`, tip = p => kind(p.x)[p.left ? 4 : 5];
-  const api = { KINDS, REPEAT, LEADS, next, left, alarm, show, plan, when, kind, name, text, tip };
+  const api = { KINDS, REPEAT, LEADS, next, left, starts, gaps, ahead, addStart, dropStart, alarm, show, plan, when, kind, name, text, tip };
   if (typeof module === 'object') module.exports = api; else root.Rhythm = api;
 })(globalThis);

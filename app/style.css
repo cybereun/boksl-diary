@@ -293,6 +293,8 @@ dialog h4{font-size:18px;margin:20px 0 8px}
 .rhy{border-bottom:1.5px solid var(--line)}.rt{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;text-align:left;font:18px/1.25 var(--ttl)}.rt .ic{width:28px;height:28px;flex:none}.rt span{flex:1;min-width:0;overflow-wrap:anywhere}.rt small{display:block;font:14px var(--ui);color:var(--mute)}
 .rfm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;padding:2px 0 13px}.rfm label{font:14px var(--ui);color:var(--mute);min-width:0}.rfm :is(input,select){display:block;width:100%;min-width:0;height:44px;margin-top:3px;padding:0 10px;border-radius:12px;border:0;background:var(--soft);color:inherit;font:16px var(--ui)}.rfm .w2{grid-column:1/-1}.rfm .note{margin:0}
 .sec .first.on{display:inline-flex!important}
+.cy{display:inline-block;width:20px;height:20px;flex:none}.cy .ic,.cy svg{width:100%;height:100%;display:block}.cy.next{opacity:.42}.cal button .cy{position:absolute;top:1px;right:1px;z-index:1}.cal button{position:relative}.cyl{display:flex;align-items:center;gap:5px;margin:8px 0 0;font:14px var(--ui);color:var(--mute)}.cyl .cy+.cy,.cyl .cy.next{margin-left:9px}
+.cyh{border-radius:14px;border:2px dashed var(--line);padding:10px 12px}.cyh>b{font:17px var(--ttl)}.cyh ul{list-style:none;margin:4px 0;padding:0}.cyh li{display:flex;align-items:center;gap:8px;min-height:40px;border-bottom:1px solid var(--line);font:16px var(--ui)}.cyh li small{margin-left:auto;color:var(--mute);font-size:14px}.cyh .note{margin:6px 0}.cyh .add input{margin-top:0}
 .wd p.ln{color:var(--acc);font-weight:700}
 @media(max-width:1179px){
   #tray{position:absolute;right:134px;top:18px;bottom:26px;z-index:20;box-shadow:0 10px 34px #0006}[data-bar=left] #tray{right:20px}
@@ -330,6 +332,7 @@ dialog h4{font-size:18px;margin:20px 0 8px}
   #tray .hd{padding-top:4px}
   #fab{right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));height:54px;font-size:18px}#fab img{width:38px}
   .cal .ev{height:7px;font-size:0;border-radius:4px}.cal .h{font-size:0;width:7px;height:7px;border-radius:50%;background:#d32640;position:absolute;right:5px;top:8px}
+  .cal button:has(.cy) .h{right:auto;left:5px;top:27px}
   .cal button,.cal u{aspect-ratio:.72}.cal img{width:78%;right:11%}.cal img.k{display:none}
   .wd{grid-template-columns:58px minmax(0,1fr)}
   form.add input[type=date]{width:134px}
