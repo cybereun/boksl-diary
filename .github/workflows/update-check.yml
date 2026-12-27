@@ -1,0 +1,19 @@
+name: Update check (real release page)
+on:
+  workflow_dispatch:
+    inputs:
+      from: { description: '설치해 볼 옛 버전 태그 (예: v1.0.0)', required: true, default: v1.0.0 }
+permissions: { contents: read }
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env: { GH_TOKEN: '${{ github.token }}', FROM_TAG: '${{ inputs.from }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          gh release download $env:FROM_TAG --pattern '*Setup*.exe' --dir dist-old
+          if ($LASTEXITCODE -ne 0) { throw 'release not found' }
+          New-Item -ItemType Directory -Force dist | Out-Null
+          ./scripts/verify-windows.ps1 -Live

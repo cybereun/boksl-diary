@@ -14,6 +14,13 @@ try {
   Write-Host "Installed $((Get-Item $exe).VersionInfo.ProductVersion)"
   $from = (Get-Item $exe).VersionInfo.ProductVersion; if ($from -like "$new*") { Write-Host 'Same version already released: nothing to update'; return }
   if (!$Live) { $env:BOKSL_UPDATE_URL = 'http://127.0.0.1:9123/' }
+  if ($Live) {
+    Get-Content (Join-Path (Split-Path $exe) 'resources\app-update.yml') | Write-Host
+    # 앱이 보는 목록(releases.atom)에 새 버전이 나타날 때까지 기다린 시간도 기록
+    $t0 = Get-Date
+    foreach ($i in 1..40) { $atom = (Invoke-WebRequest 'https://github.com/cybereun/boksl-diary/releases.atom' -Headers @{ Accept = 'application/xml, application/atom+xml, text/xml, */*' }).Content; if ($atom -is [byte[]]) { $atom = [Text.Encoding]::UTF8.GetString($atom) }; if ($atom -match "releases/tag/v$([regex]::Escape($new))") { break }; Start-Sleep 10 }
+    Write-Host "Release feed shows v$new after $([int]((Get-Date) - $t0).TotalSeconds)s: $($atom -match "releases/tag/v$([regex]::Escape($new))")"
+  }
   $old = Start-Process $exe -PassThru
   $ok = $false
   foreach ($i in 1..60) {
