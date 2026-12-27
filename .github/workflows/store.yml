@@ -17,5 +17,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run dist:store
+      - name: Register and run the package
+        shell: pwsh
+        run: ./scripts/verify-store.ps1
       - uses: actions/upload-artifact@v4
         with: { name: boksl-store, path: dist/*.appx }

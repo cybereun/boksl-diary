@@ -19,11 +19,9 @@ nsis:
   runAfterFinish: true
   deleteAppDataOnUninstall: false
 appx:
-  # Microsoft Store: 파트너 센터 > 제품 ID 화면의 값으로 바꿔야 합니다
+  # 스토어 제품 ID 값은 electron-builder.store.cjs가 환경 변수에서 읽습니다
   applicationId: Boksl2027
   displayName: 복슬 2027 다이어리
-  identityName: ${env.STORE_IDENTITY_NAME}
-  publisher: ${env.STORE_PUBLISHER}
-  publisherDisplayName: ${env.STORE_PUBLISHER_NAME}
   backgroundColor: "#ff9db0"
   languages: [ko-KR]
+  artifactName: Boksl-2027-Store-${version}.${ext}
