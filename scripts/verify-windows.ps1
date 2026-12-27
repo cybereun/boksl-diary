@@ -33,7 +33,10 @@ try {
     $v = if (Test-Path $exe) { (Get-Item $exe).VersionInfo.ProductVersion } else { '' }
     $p = Get-Process Boksl2027 -ErrorAction SilentlyContinue | Where-Object { $_.StartTime -gt $old.StartTime.AddSeconds(15) }
     if ($v -like "$new*" -and $old.HasExited -and $p) { $ok = $true; break }
+    # 공개 직후엔 GitHub이 옛 목록을 줄 때가 있음. 앱은 30분 뒤 다시 확인하므로, 여기서는 한 번 껐다 켜서 그다음 확인을 대신함
+    if ($Live -and $i -eq 30 -and $v -notlike "$new*") { Write-Host 'First check found nothing: restarting the app once'; Get-Process Boksl2027 -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2; $old = Start-Process $exe -PassThru }
   }
+  Get-Content (Join-Path $env:APPDATA 'Boksl2027\update.log') -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "update.log: $_" }
   if (!$ok) { throw "Auto-update did not finish. Version on disk: $v" }
   Write-Host "Auto-updated to $v and relaunched"
   Start-Sleep 5
