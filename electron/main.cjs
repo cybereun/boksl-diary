@@ -40,9 +40,26 @@ else {
       { label: '설정', click: () => { show(); win.webContents.send('event', 'settings'); } }, ...(updates.enabled ? [{ label: '업데이트 확인', click: () => { show(); win.webContents.send('event', 'settings', 'update'); updates.check(true); } }] : []),
       { type: 'separator' }, { label: '끝내기', click: () => { quitting = true; app.quit(); } }]));
   }
+  /* 작업표시줄 아이콘: 업데이트로 앱 폴더가 잠깐 비는 사이 Windows가 빈 아이콘을 기억하지 않도록, 지워지지 않는 자리에 두고 알려 줌 */
+  function taskbarIcon() {
+    if (process.platform !== 'win32' || !app.isPackaged || process.windowsStore) return;
+    try {
+      const ico = path.join(app.getPath('userData'), 'boksl.ico'), src = fs.readFileSync(path.join(__dirname, 'icon.ico')), ID = 'com.cybereun.boksl';
+      if (!fs.existsSync(ico) || !fs.readFileSync(ico).equals(src)) fs.writeFileSync(ico, src);
+      win.setAppDetails({ appId: ID, appIconPath: ico, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: '복슬 다이어리' });
+      if (cfg.iconFor === app.getVersion()) return;
+      const roam = app.getPath('appData'), dirs = [app.getPath('desktop'), path.join(roam, 'Microsoft/Windows/Start Menu/Programs'), path.join(roam, 'Microsoft/Internet Explorer/Quick Launch/User Pinned/TaskBar')];
+      for (const d of dirs) for (const f of fs.existsSync(d) ? fs.readdirSync(d) : []) {
+        if (!/^(복슬|Boksl).*\.lnk$/.test(f)) continue; const l = path.join(d, f);
+        try { if (path.resolve(shell.readShortcutLink(l).target).toLowerCase() === process.execPath.toLowerCase()) shell.writeShortcutLink(l, 'update', { target: process.execPath, icon: ico, iconIndex: 0, appUserModelId: ID }); } catch {}
+      }
+      cfg.iconFor = app.getVersion(); saveCfg();
+    } catch {}
+  }
   function createWindow() {
     win = new BrowserWindow({ ...fitBounds(cfg.bounds), minWidth: 700, minHeight: 540, frame: false, transparent: true, hasShadow: false, backgroundColor: '#00000000', resizable: false, maximizable: false, fullscreenable: false, show: false, title: '복슬 다이어리', icon: path.join(ROOT, 'icon-512.png'),
       webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false } });
+    taskbarIcon();
     win.once('ready-to-show', () => { apply(); if (!process.argv.includes('--hidden')) show(); });
     const keepB = () => { if (!win.isMinimized() && win.isVisible()) { cfg.bounds = win.getBounds(); saveCfg(); } }; win.on('moved', keepB); win.on('resize', keepB); win.on('move', keepB);
     win.on('close', e => { if (!quitting && cfg.closeToTray && !SMOKE) { e.preventDefault(); win.hide(); } });
