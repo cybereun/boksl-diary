@@ -1,5 +1,7 @@
 # 복슬 다이어리
 
+소개와 다운로드: https://cybereun.github.io/boksl-diary/ (`site/` 폴더, `node scripts/site.mjs`로 `site-dist`에 만듭니다)
+
 바탕화면 위에 떠 있는 다이어리. 스티커, 포스트잇, 마스킹테이프, 네컷사진, 손글씨 펜으로 꾸미고, 기록하면 분홍 양 복슬이의 털이 자랍니다.
 
 ## 설치

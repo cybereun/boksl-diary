@@ -7,3 +7,4 @@ server/public/
 .dev.vars
 dist-old/
 check/
+site-dist/

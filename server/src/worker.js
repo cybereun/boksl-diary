@@ -1,6 +1,7 @@
 // 복슬 동기화 서버 (Cloudflare Worker + Durable Objects)
 // 암호문만 보관합니다. 열쇠는 기기에만 있어서 서버 운영자도 일기를 읽을 수 없습니다.
 import { DurableObject } from 'cloudflare:workers';
+import { download, latest } from './release.js';
 const LIMIT = { record: 1.9e6, group: 150e6, devices: 12, page: 3e6 };
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET,POST,PUT,DELETE', 'access-control-allow-headers': 'authorization,content-type', 'access-control-max-age': '86400' };
 const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...CORS } });
@@ -13,9 +14,11 @@ const device = d => d && UUID.test(d.id) && str(d.name, 600) && ID.test(d.tokenH
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), p = url.pathname;
+    if (p === '/download' && ['GET', 'HEAD'].includes(req.method)) return download(req);
     if (!p.startsWith('/v1/')) return env.ASSETS.fetch(req);
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
     if (p === '/v1/health') return json({ ok: true, name: 'boksl-sync', v: 1 });
+    if (p === '/v1/latest' && req.method === 'GET') { const v = await latest().catch(() => null); return v ? json(v) : bad(503, 'later'); }
     if (Number(req.headers.get('content-length') || 0) > LIMIT.record + 1000) return bad(413, 'too_large');
     const ip = req.headers.get('cf-connecting-ip') || 'local';
     try {
