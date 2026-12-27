@@ -334,7 +334,7 @@ function render() {
   const [l, r] = { one: [vOne, () => ''], day: [vPlan, vDiary], month: [vCal, vBoard], recap: [vRecap, () => ''], week: [() => recapBtn() + vDays(monday(date), 4), () => vDays(plus(monday(date), 4), 3) + vWeekMemo()], year: [vPixel, vYear], book: [vHabit, vTable], sheep: [vSheep, vGift] }[view];
   de.dataset.view = view; const sd = V[3] === 'stack' || V[3] === 'solo' ? '' : side[view] || V[3];
   const ty = Math.max(2027, yearOf()), y2 = n => '’' + String(n).slice(2), tabs = [[`${ty - 1}-12`, y2(ty - 1), '#fff'], ...MONTHC.map((c, i) => [`${ty}-${pad(i + 1)}`, i + 1, c]), ...(ty < 2050 ? [[`${ty + 1}-01`, y2(ty + 1), '#fff']] : [])];
-  $('#book').innerHTML = `<div class="binder"><div class="tabs">${tabs.map(t => `<button data-a="mtab" data-m="${t[0]}" style="--t:${t[2]}" ${mv && t[0] === cm ? 'aria-current="true"' : ''} aria-label="${t[0].slice(0, 4)}년 ${+t[0].slice(5)}월">${t[1]}</button>`).join('')}</div>${sd ? `<div class="flip"><button data-a="side" data-s="l" aria-pressed="${sd === 'l'}">${V[1]}</button><button data-a="side" data-s="r" aria-pressed="${sd === 'r'}">${V[2]}</button>${view === 'day' ? '<button data-a="first">한 줄</button>' : ''}</div>` : ''}${view === 'day' ? quietBar('ph') : ''}<div class="spread ${sd ? '' : 'stack'}" data-side="${sd}"><div class="page l">${l()}</div><div class="page r ${hasCv() ? 'cvp' : ''}">${r()}</div><div class="rings">${'<i></i>'.repeat(6)}</div></div></div>`;
+  $('#book').innerHTML = `<div class="binder"><div class="tabs">${tabs.map(t => `<button data-a="mtab" data-m="${t[0]}" style="--t:${t[2]}" ${mv && t[0] === cm ? 'aria-current="true"' : ''} aria-label="${t[0].slice(0, 4)}년 ${+t[0].slice(5)}월">${t[1]}</button>`).join('')}</div>${sd ? `<div class="flip"><button data-a="side" data-s="l" aria-pressed="${sd === 'l'}">${V[1]}</button><button data-a="side" data-s="r" aria-pressed="${sd === 'r'}">${V[2]}</button>${view === 'day' ? '<button data-a="first">한 줄</button>' : ''}</div>` : ''}${view === 'day' ? quietBar('ph') : ''}<div class="spread ${sd ? '' : 'stack'}" data-side="${sd}"><div class="page l">${l()}</div><div class="page r ${hasCv() ? 'cvp' : ''}">${r()}</div><div class="rings">${'<i></i>'.repeat(6)}</div>${mv ? '<i class="curl pv"></i><i class="curl nx"></i>' : ''}</div></div>`;
   $('#fab').hidden = !hasCv(); $('#tray').classList.toggle('open', tray.open && hasCv());
   badge(); fit(); tick();
   if (key) { const n = $(key); if (n) { if (unsaved != null) n.value = unsaved; n.focus({ preventScroll: true }); try { if (pos) n.setSelectionRange(...pos); } catch {} } }
@@ -368,12 +368,13 @@ document.addEventListener('compositionstart', () => composing = true); document.
 
 /* ───────── 이동 ───────── */
 let hashing = false;
+let grip = false, calmly = false;   // 손으로 잡고 넘기는 중, 소리 없이 되돌리는 중
 function go(v, d) {
-  const from = [view, date], old = ready ? Turn.shot() : null;
+  const from = [view, date], old = ready && !calmly ? Turn.shot() : null;
   if (v && VIEWS[v]) view = v; part = ''; if (d) date = clampD(d);
   sel = null; edit = false; const h = '#' + view + '-' + date; if (location.hash !== h) { hashing = true; try { history.replaceState(null, '', h); } catch { location.hash = h; } hashing = false; }
   ['#main', '.spread', '.page.l', '.page.r'].forEach(q => { const n = $(q); if (n) n.scrollTop = 0; }); render(); drawTray(); watchInk(cvKey());
-  const vs = Object.keys(VIEWS), dv = vs.indexOf(view) - vs.indexOf(from[0]); if (dv || date !== from[1]) Turn.run(old, dv ? dv > 0 : date > from[1]);
+  const vs = Object.keys(VIEWS), dv = vs.indexOf(view) - vs.indexOf(from[0]); if (dv || date !== from[1]) Turn.run(old, dv ? dv > 0 : date > from[1], grip);
 }
 /* 다이어리를 한 번 펼치면 그 뒤로는 늘 펼친 다이어리로 시작. 한 줄 화면은 다이어리 안의 버튼이나 설정으로 */
 const spread = () => !!LS.get('bokslSpread');
@@ -383,10 +384,53 @@ addEventListener('hashchange', () => { if (!hashing && fromHash()) go(); });
 const shiftM = n => { const [y, m] = month().split('-').map(Number), x = new Date(y, m - 1 + n, 1), t = Math.min(+date.slice(8), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()); return iso(new Date(x.getFullYear(), x.getMonth(), t)); };
 const step = n => go(null, view === 'day' || view === 'one' ? plus(date, n) : view === 'week' || view === 'recap' ? plus(date, n * 7) : shiftM(view === 'year' ? n * 12 : n));
 
-/* 휴대폰: 옆으로 밀어 책장 넘기기. 스티커를 옮기거나 그리거나 글을 쓰는 중에는 넘기지 않음 */
-let swipe = null;
-$('#book').addEventListener('touchstart', e => { const t = e.target, p = e.touches[0]; swipe = e.touches.length > 1 || view === 'sheep' || typing() || busy || sel || tray.pen && tray.open || t.closest('.it,.tabs,.flip,#ten,.sel,.tb,select,input') ? null : [p.clientX, p.clientY, Date.now()]; }, { passive: true });
-$('#book').addEventListener('touchend', e => { if (!swipe) return; const p = e.changedTouches[0], dx = p.clientX - swipe[0], dy = p.clientY - swipe[1], ms = Date.now() - swipe[2]; swipe = null; if (ms > 700 || Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 2) return; e.preventDefault(); step(dx < 0 ? 1 : -1); });
+/* 손으로 책장 넘기기. 아래 모서리를 누르면 한 장, 잡아끌면 종이가 따라오고, 덜 넘기고 놓으면 제자리로. 휴대폰은 책장 어디서나 옆으로 밀면 됨 */
+const CORNER = 60; let page = null;
+const cornerAt = (x, y, t) => {
+  const s = $('#book .spread'); if (!s || view === 'sheep' || dlg.open || document.body.classList.contains('covered') || !t?.closest?.('#book')) return 0;
+  const b = s.getBoundingClientRect(), bot = Math.min(b.bottom, $('#main').getBoundingClientRect().bottom); if (y > bot + 6 || y < bot - CORNER || x < b.left - 6 || x > b.right + 6) return 0;
+  if (t.closest('button,a,input,select,.it,.sel,.tb,#ten') || t.closest('.ink') && tray.pen) return 0;
+  return x > b.right - CORNER && x - (b.right - CORNER) > bot - y - 6 ? 1 : x < b.left + CORNER && b.left + CORNER - x > bot - y - 6 ? -1 : 0;
+};
+/* 잡기: 새 장을 아래에 깔고 종이만 손에 남김 */
+function lift(n) {
+  if (typing()) document.activeElement.blur();
+  const was = [view, date, ['#main', '.spread', '.page.l', '.page.r'].map(q => $(q)?.scrollTop || 0)]; grip = Turn.can(); step(n); grip = false; page.n = n; page.on = Turn.busy; $('#book').dataset.curl = '';
+  page.back = () => { calmly = true; go(was[0], was[1]); calmly = false; ['#main', '.spread', '.page.l', '.page.r'].forEach((q, i) => { const e = $(q); if (e) e.scrollTop = was[2][i]; }); };
+}
+function pullTo(x) { const now = Date.now(); page.tr.push([now, x]); while (page.tr.length > 2 && now - page.tr[0][0] > 90) page.tr.shift(); page.x = x; if (page.on) Turn.pull((page.x0 - x) * page.n); }
+function letGo(cancel) {
+  const p = page; page = null; if (!p?.n || !p.on) return; const far = (p.x0 - p.x) * p.n, a = p.tr[0], b = p.tr.at(-1), v = b[0] > a[0] && Date.now() - b[0] < 90 ? (a[1] - b[1]) * p.n / (b[0] - a[0]) : 0, wide = $('#book .spread')?.clientWidth || 400;
+  Turn.drop(!cancel && (v > .3 || v > -.3 && far > wide * .28), p.back);
+}
+/* 마우스와 펜 */
+addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' || e.button || page) return; const n = cornerAt(e.clientX, e.clientY, e.target); if (!n) return;
+  e.preventDefault(); e.stopPropagation(); page = { m: 1, c: n, x0: e.clientX, x: e.clientX, tr: [[Date.now(), e.clientX]] }; document.documentElement.classList.add('grabbing');
+}, true);
+addEventListener('pointermove', e => {
+  if (!page?.m) { if (e.pointerType !== 'touch' && !e.buttons) { const n = cornerAt(e.clientX, e.clientY, e.target), c = n > 0 ? 'nx' : n < 0 ? 'pv' : ''; if (($('#book').dataset.curl || '') !== c) $('#book').dataset.curl = c; } return; }
+  e.stopPropagation(); if (!e.buttons) return letMouse(e); if (!page.n && (page.x0 - e.clientX) * page.c > 5 && Turn.can()) lift(page.c); if (page.n) pullTo(e.clientX);
+}, true);
+const letMouse = e => { if (!page?.m) return; e.stopPropagation(); document.documentElement.classList.remove('grabbing'); const eatClick = c => { c.stopPropagation(); c.preventDefault(); }; addEventListener('click', eatClick, { capture: true, once: true }); setTimeout(() => removeEventListener('click', eatClick, true), 60);
+  if (page.n) return letGo(e.type === 'pointercancel'); const c = page.c; page = null; if (e.type === 'pointerup') { $('#book').dataset.curl = ''; if (typing()) document.activeElement.blur(); step(c); } };
+addEventListener('pointerup', letMouse, true); addEventListener('pointercancel', letMouse, true);
+/* 손가락: 다시 그려도 끊기지 않게 처음 닿은 곳에서 계속 들음. 스티커를 옮기거나 그리거나 글을 쓰는 중에는 넘기지 않음 */
+$('#book').addEventListener('touchstart', e => {
+  const t = e.target, f = e.touches[0]; if (e.touches.length > 1 || page) { if (page?.n) letGo(true); page = null; return; }
+  const c = cornerAt(f.clientX, f.clientY, t); if (!c && (view === 'sheep' || typing() || busy || sel || tray.pen && tray.open || t.closest('.it,.tabs,.flip,#ten,.sel,.tb,select,input'))) return;
+  const me = page = { c, x0: f.clientX, y0: f.clientY, x: f.clientX, tr: [[Date.now(), f.clientX]] }, at = Date.now();
+  const move = e => {
+    if (page !== me) return; const f = e.touches[0], dx = f.clientX - me.x0, dy = f.clientY - me.y0;
+    if (!me.n) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx) && !c) { page = null; return; } if (Math.abs(dx) < 9 || Math.abs(dx) < Math.abs(dy) * 1.2) return; if (e.cancelable) e.preventDefault(); if (busy || !Turn.can()) { me.x = f.clientX; return; } me.x0 = f.clientX; lift(dx < 0 ? 1 : -1); }
+    if (e.cancelable) e.preventDefault(); pullTo(f.clientX);
+  };
+  const done = e => {
+    t.removeEventListener('touchmove', move); t.removeEventListener('touchend', done); t.removeEventListener('touchcancel', done); if (page !== me) return; const off = e.type === 'touchcancel'; if (me.n) { if (e.cancelable) e.preventDefault(); return letGo(off); }
+    page = null; const f = e.changedTouches[0], dx = f.clientX - me.x0; if (off) return; if (!Turn.can() && Math.abs(dx) > 60) { e.preventDefault(); step(dx < 0 ? 1 : -1); } else if (c && Math.abs(dx) < 9 && Date.now() - at < 500) { e.preventDefault(); step(c); }
+  };
+  t.addEventListener('touchmove', move, { passive: false }); t.addEventListener('touchend', done); t.addEventListener('touchcancel', done);
+}, { passive: true });
 
 /* ───────── 꾸미기 ───────── */
 let fresh = '';
