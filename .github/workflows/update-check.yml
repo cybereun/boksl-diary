@@ -17,3 +17,21 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'release not found' }
           New-Item -ItemType Directory -Force dist | Out-Null
           ./scripts/verify-windows.ps1 -Live
+  icon:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    env: { GH_TOKEN: '${{ github.token }}', FROM_TAG: '${{ inputs.from }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          gh release download $env:FROM_TAG --pattern '*Setup*.exe' --dir a
+          gh release download --pattern '*Setup*.exe' --dir b
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\boksl-diary\Boksl2027.exe'
+          Start-Process explorer; Start-Sleep 8
+          Start-Process (Get-ChildItem a/*.exe).FullName -ArgumentList '/S' -Wait
+          Start-Process $exe; Start-Sleep 12; ./scripts/icon-check.ps1 -Tag fresh
+          Get-Process Boksl2027 | Stop-Process -Force; Start-Sleep 2
+          Start-Process (Get-ChildItem b/*.exe).FullName -ArgumentList '--updated', '/S', '--force-run' -Wait
+          Start-Sleep 14; if (!(Get-Process Boksl2027 -ErrorAction SilentlyContinue)) { Start-Process $exe; Start-Sleep 12 }
+          ./scripts/icon-check.ps1 -Tag updated
