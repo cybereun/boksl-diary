@@ -324,6 +324,9 @@ function go(v, d) {
   sel = null; edit = false; const h = '#' + view + '-' + date; if (location.hash !== h) { hashing = true; try { history.replaceState(null, '', h); } catch { location.hash = h; } hashing = false; }
   ['#main', '.spread', '.page.l', '.page.r'].forEach(q => { const n = $(q); if (n) n.scrollTop = 0; }); render(); drawTray(); watchInk(cvKey());
 }
+/* '오늘 한 줄'은 하루의 첫 화면. 그날 다이어리를 펼친 뒤에는 계속 펼친 다이어리로 */
+const spread = () => LS.get('bokslSpread') === logDay();
+const home = () => go(spread() ? 'day' : 'one', logDay());
 const fromHash = () => { const m = location.hash.match(/^#([a-z]+)-(\d{4}-\d\d-\d\d)$/); if (m && VIEWS[m[1]] && !isNaN(D(m[2]))) { view = m[1]; date = clampD(m[2]); return true; } };
 addEventListener('hashchange', () => { if (!hashing && fromHash()) go(); });
 const shiftM = n => { const [y, m] = month().split('-').map(Number), x = new Date(y, m - 1 + n, 1), t = Math.min(+date.slice(8), new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate()); return iso(new Date(x.getFullYear(), x.getMonth(), t)); };
@@ -459,14 +462,15 @@ function cover(tip) {
 }
 const shut = () => HOST.lock.state === 'locked' || HOST.lock.state === 'checking';
 const uncover = () => { if (shut()) return; const c = $('#cover'); c.classList.add('go'); document.body.classList.remove('covered'); setTimeout(() => c.classList.add('gone'), 850); };
-$('#cover').onclick = uncover; $('#cover').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') uncover(); };
+$('#cover').onclick = e => { if (e.target.closest('.cb')) uncover(); };   // 표지 바깥은 눌러도 열리지 않음
+$('#cover').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') uncover(); };
 
 /* ───────── 타이머: 시작 시각을 저장하므로 다른 기기에서 끝내도 됨 ───────── */
 function tick() { const c = $('#clock'), t = cfg().timer; if (!c) return; if (!t) { c.textContent = ''; return; } const s = Math.max(0, (Date.now() - t.at) / 1000 | 0); c.textContent = `${s / 3600 | 0}:${pad((s / 60 | 0) % 60)}:${pad(s % 60)}`; }
 setInterval(tick, 1000);
 /* 켜 둔 채로 날이 바뀌면 오늘(새해면 새 연도)로 넘기기. 쓰는 중이면 기다림 */
 let lastDay = today(), lastLog = logDay();
-setInterval(() => { const t = today(), l = logDay(); if (t === lastDay && l === lastLog || typing() || dlg.open || busy) return; const was = date === clampD(view === 'one' || view === 'day' ? lastLog : lastDay); lastDay = t; lastLog = l; const old = date; if (was) go(null, cur()); else render(); if (date !== old && !$('#cover').classList.contains('go')) cover('오늘도 와 줘서 고마워'); }, 20000);
+setInterval(() => { const t = today(), l = logDay(); if (t === lastDay && l === lastLog || typing() || dlg.open || busy) return; const was = date === clampD(view === 'one' || view === 'day' ? lastLog : lastDay); lastDay = t; lastLog = l; const old = date; if (was && view === 'day') home(); else if (was) go(null, cur()); else render(); if (date !== old && !$('#cover').classList.contains('go')) { if (HOST.lock.state === 'locked') window.bokslLockScreen(); else cover('오늘도 와 줘서 고마워'); } }, 20000);
 function endTimer(t) {
   const end = Math.min(Date.now(), t.at + 12 * 36e5), by = {}; let n = 0;
   for (let x = Math.floor(t.at / 6e5) * 6e5; x < end; x += 6e5) { const on = Math.min(end, x + 6e5) - Math.max(t.at, x); if (on < 3e5) continue; const d = new Date(x), h = d.getHours(), k = h < 6 ? plus(iso(d), -1) : iso(d); (by[k] ||= {})[((h + 18) % 24) * 6 + (d.getMinutes() / 10 | 0)] = t.s; n++; }
@@ -478,7 +482,7 @@ function endTimer(t) {
 const upd = (col, id, d) => { patch(col, id, d, { undo: true }); render(); };
 const setI = d => { put(sel, d); render(); };
 const ACT = {
-  go: t => { const v = t.dataset.v; if (v === 'one' && view !== 'day') return go('one', logDay()); go(v); }, diary: () => go('day'), oday: t => go('one', t.dataset.d), part: t => { part = t.dataset.k; render(); }, use: t => upd('meta', 'settings', { use: t.dataset.k }),
+  go: t => { const v = t.dataset.v; if (v === 'one') return home(); go(v); }, diary: () => { LS.set('bokslSpread', logDay()); go('day'); }, oday: t => go('one', t.dataset.d), part: t => { part = t.dataset.k; render(); }, use: t => upd('meta', 'settings', { use: t.dataset.k }),
   carry: () => upd('days', date, { todos: { one: { t: get('days', plus(date, -1)).todos.one.t, d: 0, o: 0 } } }), open: t => { if (dlg.open) dlg.close(); go('day', t.dataset.d); }, prev: () => step(-1), next: () => step(1), today: () => go(null, cur()),
   mtab: t => { const m = t.dataset.m, d = m === month() ? date : m === today().slice(0, 7) ? today() : m + '-01'; go(view === 'book' ? 'book' : 'month', d); },
   side: t => { side[view] = t.dataset.s; deselect(); render(); }, undo: () => { const u = undo.pop(); if (!u) return; patch(u.col, u.id, u.data, { fast: true }); sel = null; render(); drawTray(); },
@@ -550,8 +554,8 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => rende
 /* ───────── 시작 ───────── */
 document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute"><clipPath id="hc" clipPathUnits="objectBoundingBox"><path d="M.5 .95C-.05 .6 0 .06 .3 .06q.14 0 .2 .14 .06-.14 .2-.14c.3 0 .35 .54-.2 .89z"/></clipPath></svg>');
 $('#fab').innerHTML = `<img src="${stickerSrc('spark')}" alt="">꾸미기`;
-fromHash(); render(); drawTray(); cover('오늘도 와 줘서 고마워'); connect(); desktop();
+fromHash(); if (view === 'one' && spread()) view = 'day'; render(); drawTray(); cover('오늘도 와 줘서 고마워'); connect(); desktop();
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 HOST.lock.known.then(async () => { if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r)); let min = calm ? 0 : 1500; if (HOST.lock.state === 'locked') { min = 0; render(); window.bokslLockScreen(); await HOST.lock.opened; } const t0 = Date.now(), t = setInterval(() => { const el = Date.now() - t0; if (el >= min && ready || el > 5000) { clearInterval(t); if (!$('#cover').classList.contains('go')) uncover(); } }, 80); });
-window.bokslApp = { $, $$, S, ACT, dlg, open, head, line, esc, toast, patch, cfg, look, own, setLook, LS, render, restore, go, today, logDay, USES, use, badge, keepNow, flushAll, typing, SKINS, FONTS, PAPERS, stickerSrc, downloads: () => downloads, fit, cover, shut, wait };
+window.bokslApp = { $, $$, S, ACT, dlg, open, head, line, esc, toast, patch, cfg, look, own, setLook, LS, render, restore, go, home, today, logDay, USES, use, badge, keepNow, flushAll, typing, SKINS, FONTS, PAPERS, stickerSrc, downloads: () => downloads, fit, cover, shut, wait };
 }

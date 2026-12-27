@@ -166,7 +166,7 @@
   async function installNow() { if (going) return; going = true; bar('저장하고 새 버전을 설치하는 중이에요'); if (document.activeElement?.blur) document.activeElement.blur(); A.keepNow(); await A.flushAll(); try { await backupNow('before-update'); await Promise.race([Y.now(), new Promise(r => setTimeout(r, 4000))]); } catch {} N.install(); setTimeout(() => { going = false; bar(''); }, 60000); }
   A.ACT.u_later = () => { later = true; count = null; bar(''); toast('앱을 끝낼 때 설치할게요'); };
   if (N) {
-    N.on((k, v) => { if (k === 'settings') window.bokslSettings(v); if (k === 'quit') B.drain().then(() => N.quit()); if (k === 'today') A.go('one', A.logDay()); if (k === 'update') { up = v; if (isOpen() && tab === 'update') draw(true); if (v.state === 'available' && !later) bar(`새 버전 ${esc(v.version)}이 나왔어요 <button class="btn" data-a="u_get">설치하기</button><button class="btn sub" data-a="u_later">나중에</button>`); if (v.state === 'downloading') bar(''); if (v.state === 'ready') { later = false; count = null; } } });
+    N.on((k, v) => { if (k === 'settings') window.bokslSettings(v); if (k === 'quit') B.drain().then(() => N.quit()); if (k === 'today') A.home(); if (k === 'update') { up = v; if (isOpen() && tab === 'update') draw(true); if (v.state === 'available' && !later) bar(`새 버전 ${esc(v.version)}이 나왔어요 <button class="btn" data-a="u_get">설치하기</button><button class="btn sub" data-a="u_later">나중에</button>`); if (v.state === 'downloading') bar(''); if (v.state === 'ready') { later = false; count = null; } } });
     N.info().then(i => { info = i; up ||= i.update; }); N.prefs().then(p => { prefs = p; });
     setInterval(() => {
       if (up?.state !== 'ready' || later || going) return;
