@@ -42,12 +42,12 @@ let saved = LS.get(SK) || {}, pend = saved.pend || {}, owner = saved.uid || null
 for (const k in pend) { const [col, id] = k.split('/'); if (S[col]) S[col][id] = merge(S[col][id] || {}, clone(pend[k])); }
 const get = (col, id) => S[col][id] || {};
 const keep = () => { clearTimeout(lsT); lsT = setTimeout(keepNow, 250); };
-function keepNow() { clearTimeout(lsT); const all = {}; for (const k in fly) all[k] = clone(fly[k]); for (const k in pend) all[k] = merge(all[k] || {}, pend[k]); const ok = LS.set(SK, { pend: all, uid: owner }); if (!ok && lsOK && mode === 'local') toast('이 브라우저에는 저장할 수 없어요'); lsOK = ok; }
+function keepNow() { clearTimeout(lsT); const all = {}; for (const k in fly) all[k] = clone(fly[k]); for (const k in pend) all[k] = merge(all[k] || {}, pend[k]); const ok = LS.set(SK, HOST.lock.state === 'open' ? { uid: owner } : { pend: all, uid: owner }); if (!ok && lsOK && mode === 'local') toast('이 브라우저에는 저장할 수 없어요'); lsOK = ok; }
 function patch(col, id, data, o = {}) {
   if (o.undo) { undo.push({ col, id, data: inverse(get(col, id), data) }); if (undo.length > 60) undo.shift(); $$('[data-a=undo]').forEach(u => u.disabled = false); }
   S[col][id] = merge(S[col][id] || {}, clone(data));
   const k = col + '/' + id; pend[k] = merge(pend[k] || {}, clone(data));
-  keep(); later(k, o.fast ? 120 : 600); badge();
+  keep(); later(k, o.fast || HOST.lock.state === 'open' ? 120 : 600); badge();
 }
 function later(k, ms) { clearTimeout(timers[k]); timers[k] = setTimeout(() => flush(k), ms); }
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -75,7 +75,9 @@ async function flush(k) {
   if (pend[k]) later(k, again || 100);
 }
 const flushAll = () => Object.keys(pend).forEach(flush);
-addEventListener('pagehide', keepNow); addEventListener('online', flushAll);
+/* 아직 넘기지 않은 글까지 모두 저장소에 넣고 기다리기 */
+HOST.drain = async () => { for (let i = 0; i < 8; i++) { flushAll(); await wait(15); await HOST.settle(); if (!Object.keys(pend).length && !Object.keys(fly).length) break; } keepNow(); };
+addEventListener('pagehide', () => { keepNow(); if (HOST.lock.state === 'open') flushAll(); }); addEventListener('online', flushAll);
 document.addEventListener('visibilitychange', () => { if (document.hidden) { keepNow(); flushAll(); } });
 function badge() {
   const [c, t] = HOST.status(); document.documentElement.dataset.sync = c === 'local' ? 'local' : c === 'wait' ? 'wait' : 'ok';
@@ -273,13 +275,13 @@ function render() {
   const a = document.activeElement, key = a?.dataset?.f ? `[data-f="${CSS.escape(a.dataset.f)}"]` : a?.id && $('#book').contains(a) ? '#' + CSS.escape(a.id) : '';
   const pos = key && 'selectionStart' in a ? [a.selectionStart, a.selectionEnd] : null, unsaved = key && !a.dataset.f ? a.value : null, SC = ['#main', '.spread', '.page.l', '.page.r', '#nav'], ys = SC.map(q => $(q)?.scrollTop || 0);
   const de = document.documentElement, dark = de.dataset.theme === 'dark' || !de.dataset.theme && matchMedia('(prefers-color-scheme:dark)').matches;
-  de.dataset.skin = look().skin || (dark ? 'night' : 'cherry'); de.style.setProperty('--hand', `'${(look().font || 'Gaegu').replace(/[^\w ]/g, '')}'`);
+  de.dataset.skin = look().skin || HOST.lock?.state === 'locked' && LS.get('bokslSkin') || (dark ? 'night' : 'cherry'); if (HOST.lock.state === 'open' && ready) LS.set('bokslSkin', de.dataset.skin); de.style.setProperty('--hand', `'${(look().font || 'Gaegu').replace(/[^\w ]/g, '')}'`);
   const V = VIEWS[view], mv = view !== 'sheep', cm = date.slice(0, 7);
   const T = (act, ic, l, x = '') => `<button class="bt" data-a="${act}" aria-label="${l}" title="${l}" ${x}>${line(ic, 20)}</button>`, U = undo.length ? '' : 'disabled';
   de.dataset.bar = look().bar === 'left' ? 'left' : 'right';
   $('#nav').innerHTML = `<div class="grip x">${line('grip', 20)}${glass ? T('hidewin', 'minus', '창 내리기') : ''}</div>` + Object.entries(VIEWS).filter(x => x[0] !== 'day').map(([k, v]) => `<button class="nv" data-a="go" data-v="${k}" ${k === view || k === 'one' && view === 'day' ? 'aria-current="page"' : ''}>${art(NAV[k] || NAV.day)}<span>${v[0]}</span></button>`).join('') +
-  `<div class="x">${mv ? `<hr><b class="when">${esc(title())}</b><div class="g2">${T('prev', 'left', '이전')}${T('next', 'right', '다음')}</div>${date !== cur() ? '<button class="wide" data-a="today">오늘로</button>' : ''}` : ''}${hasCv() ? `<button class="wide deco" data-a="tray" aria-pressed="${tray.open}">${icon('spark')}꾸미기</button>` : ''}<hr><div class="g3" role="group" aria-label="표지 색">${SKINS.map(x => `<button data-a="skinq" data-k="${x[0]}" style="--a:${x[2]};--b:${x[3]}" aria-label="${x[1]} 표지" title="${x[1]}" aria-pressed="${de.dataset.skin === x[0]}"></button>`).join('')}</div><hr><div class="g2">${T('undo', 'undo', '되돌리기', U)}${T('search', 'search', '검색')}${T('lock', 'lock', '표지 덮기')}${T('settings', 'gear', '설정')}</div><button class="sync" data-a="settings" data-k="sync"><i></i><span></span></button></div>`;
-  $('#top').innerHTML = (mv ? `<button class="tool" data-a="prev" aria-label="이전">${line('left')}</button>` : '') + `<h2>${esc(title())}</h2>` + (mv ? `<button class="tool" data-a="next" aria-label="다음">${line('right')}</button>` + (date !== cur() ? `<button class="pill today" data-a="today">오늘로</button>` : '') : '') + `<span class="sp"></span><button class="tool" data-a="undo" aria-label="되돌리기" ${undo.length ? '' : 'disabled'}>${line('undo')}</button><button class="tool" data-a="search" aria-label="검색">${line('search')}</button><button class="tool" data-a="lock" aria-label="표지 덮기">${line('lock')}</button><button class="tool gear" data-a="settings" aria-label="설정">${line('gear')}</button>`;
+  `<div class="x">${mv ? `<hr><b class="when">${esc(title())}</b><div class="g2">${T('prev', 'left', '이전')}${T('next', 'right', '다음')}</div>${date !== cur() ? '<button class="wide" data-a="today">오늘로</button>' : ''}` : ''}${hasCv() ? `<button class="wide deco" data-a="tray" aria-pressed="${tray.open}">${icon('spark')}꾸미기</button>` : ''}<hr><div class="g3" role="group" aria-label="표지 색">${SKINS.map(x => `<button data-a="skinq" data-k="${x[0]}" style="--a:${x[2]};--b:${x[3]}" aria-label="${x[1]} 표지" title="${x[1]}" aria-pressed="${de.dataset.skin === x[0]}"></button>`).join('')}</div><hr><div class="g2">${T('undo', 'undo', '되돌리기', U)}${T('search', 'search', '검색')}${T('lock', 'lock', HOST.lock.state === 'open' ? '잠그기' : '표지 덮기')}${T('settings', 'gear', '설정')}</div><button class="sync" data-a="settings" data-k="sync"><i></i><span></span></button></div>`;
+  $('#top').innerHTML = (mv ? `<button class="tool" data-a="prev" aria-label="이전">${line('left')}</button>` : '') + `<h2>${esc(title())}</h2>` + (mv ? `<button class="tool" data-a="next" aria-label="다음">${line('right')}</button>` + (date !== cur() ? `<button class="pill today" data-a="today">오늘로</button>` : '') : '') + `<span class="sp"></span><button class="tool" data-a="undo" aria-label="되돌리기" ${undo.length ? '' : 'disabled'}>${line('undo')}</button><button class="tool" data-a="search" aria-label="검색">${line('search')}</button><button class="tool" data-a="lock" aria-label="${HOST.lock.state === 'open' ? '잠그기' : '표지 덮기'}">${line('lock')}</button><button class="tool gear" data-a="settings" aria-label="설정">${line('gear')}</button>`;
   const [l, r] = { one: [vOne, () => ''], day: [vPlan, vDiary], month: [vCal, vBoard], week: [() => vDays(monday(date), 4), () => vDays(plus(monday(date), 4), 3) + vWeekMemo()], year: [vPixel, vYear], book: [vHabit, vTable], sheep: [vSheep, vGift] }[view];
   de.dataset.view = view; const sd = V[3] === 'stack' || V[3] === 'solo' ? '' : side[view] || V[3];
   const ty = Math.max(2027, yearOf()), y2 = n => '’' + String(n).slice(2), tabs = [[`${ty - 1}-12`, y2(ty - 1), '#fff'], ...MONTHC.map((c, i) => [`${ty}-${pad(i + 1)}`, i + 1, c]), ...(ty < 2050 ? [[`${ty + 1}-01`, y2(ty + 1), '#fff']] : [])];
@@ -455,7 +457,8 @@ function cover(tip) {
   const c = $('#cover'); c.className = ''; document.body.classList.add('covered');
   c.innerHTML = `<div class="cb"><h1>${thisYear()}<small>${esc(cfg().name || '복슬이')} 다이어리</small></h1><img src="${stickerSrc(cfg().hat ? 'r_' + cfg().hat + '1' : 'sh1')}" style="width:74%;left:20%;bottom:12%" alt="분홍 양">${(look().skin === 'linen' ? [] : [['cherry', 10, 41, 25, -14], ['ribbon', 75, 36, 25, 13], ['star', 77, 72, 23, 10], ['tulip', 8, 70, 25, -9]]).map(s => `<img src="${stickerSrc(s[0])}" style="left:${s[1]}%;top:${s[2]}%;width:${s[3]}%;transform:rotate(${s[4]}deg)" alt="">`).join('')}<div class="tip">${tip}</div></div>`;
 }
-const uncover = () => { const c = $('#cover'); c.classList.add('go'); document.body.classList.remove('covered'); setTimeout(() => c.classList.add('gone'), 850); };
+const shut = () => HOST.lock.state === 'locked' || HOST.lock.state === 'checking';
+const uncover = () => { if (shut()) return; const c = $('#cover'); c.classList.add('go'); document.body.classList.remove('covered'); setTimeout(() => c.classList.add('gone'), 850); };
 $('#cover').onclick = uncover; $('#cover').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') uncover(); };
 
 /* ───────── 타이머: 시작 시각을 저장하므로 다른 기기에서 끝내도 됨 ───────── */
@@ -479,7 +482,7 @@ const ACT = {
   carry: () => upd('days', date, { todos: { one: { t: get('days', plus(date, -1)).todos.one.t, d: 0, o: 0 } } }), open: t => { if (dlg.open) dlg.close(); go('day', t.dataset.d); }, prev: () => step(-1), next: () => step(1), today: () => go(null, cur()),
   mtab: t => { const m = t.dataset.m, d = m === month() ? date : m === today().slice(0, 7) ? today() : m + '-01'; go(view === 'book' ? 'book' : 'month', d); },
   side: t => { side[view] = t.dataset.s; deselect(); render(); }, undo: () => { const u = undo.pop(); if (!u) return; patch(u.col, u.id, u.data, { fast: true }); sel = null; render(); drawTray(); },
-  lock: () => { if (typing()) document.activeElement.blur(); cover('눌러서 열기'); $('#cover').focus(); }, settings, search: () => search(), close: () => dlg.close(),
+  lock: () => { if (typing()) document.activeElement.blur(); cover(HOST.lock.state === 'open' ? '' : '눌러서 열기'); if (HOST.lock.state === 'open') return HOST.lock.now(); $('#cover').focus(); if (!LS.get('bokslTip')) { LS.set('bokslTip', 1); toast('설정의 잠금에서 암호를 정하면 진짜로 잠겨요'); } }, settings, search: () => search(), close: () => dlg.close(),
   todo: t => { const d = t.dataset.d, v = get('days', d).todos[t.dataset.id]; upd('days', d, { todos: { [t.dataset.id]: { d: v.d ? 0 : 1 } } }); }, tdel: t => upd('days', t.dataset.d, { todos: { [t.dataset.id]: null } }),
   evdel: t => upd('days', date, { events: { [t.dataset.id]: null } }), evc: t => upd('days', date, { events: { [t.dataset.id]: { c: ((get('days', date).events[t.dataset.id].c || 0) + 1) % 7 } } }),
   goal: t => upd('boards', month(), { goals: { [t.dataset.id]: { d: get('boards', month()).goals[t.dataset.id].d ? 0 : 1 } } }), gdel: t => upd('boards', month(), { goals: { [t.dataset.id]: null } }),
@@ -503,12 +506,13 @@ const ACT = {
   skinq: t => setLook({ skin: t.dataset.k }), hidewin: () => NAT.hide(),
 };
 async function restore(text, getPhotos) {
+  text = await window.bokslOpenBackup(text);
   const j = JSON.parse(text); if (j.app !== 'boksl2027') throw 0;
   await HOST.addPhotos(j.photos); if (getPhotos) await getPhotos(text);
   for (const c in S) for (const id in j[c] || {}) if (/^[\w-]+$/.test(id) && obj(j[c][id])) patch(c, id, j[c][id]);
   render(); toast('백업을 불러왔어요');
 }
-$('#restore').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await restore(await f.text()); dlg.close(); } catch { toast('복슬 다이어리 백업 파일이 아니에요'); } };
+$('#restore').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (!f) return; try { await restore(await f.text()); dlg.close(); } catch (e) { if (!e?.cancel) toast('복슬 다이어리 백업 파일이 아니에요'); } };
 document.addEventListener('click', e => {
   if (eat) { eat = false; return; }
   const n = e.target.closest('.it'); if (n) { const id = n.dataset.it; if (sel !== id) { if (typing()) document.activeElement.blur(); sel = id; edit = false; $$('.it.on').forEach(x => x.classList.remove('on', 'edit')); $(`[data-it="${CSS.escape(id)}"]`)?.classList.add('on'); selBox(); } return; }
@@ -547,6 +551,7 @@ matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => rende
 document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute"><clipPath id="hc" clipPathUnits="objectBoundingBox"><path d="M.5 .95C-.05 .6 0 .06 .3 .06q.14 0 .2 .14 .06-.14 .2-.14c.3 0 .35 .54-.2 .89z"/></clipPath></svg>');
 $('#fab').innerHTML = `<img src="${stickerSrc('spark')}" alt="">꾸미기`;
 fromHash(); render(); drawTray(); cover('오늘도 와 줘서 고마워'); connect(); desktop();
-if (matchMedia('(prefers-reduced-motion:reduce)').matches) uncover(); else { const t0 = Date.now(), t = setInterval(() => { const el = Date.now() - t0; if (el > 1500 && ready || el > 5000) { clearInterval(t); if (!$('#cover').classList.contains('go')) uncover(); } }, 150); }
-window.bokslApp = { $, $$, S, ACT, dlg, open, head, line, esc, toast, patch, cfg, look, own, setLook, LS, render, restore, go, today, logDay, USES, use, badge, keepNow, flushAll, typing, SKINS, FONTS, PAPERS, stickerSrc, downloads: () => downloads, fit };
+const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
+HOST.lock.known.then(async () => { if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r)); let min = calm ? 0 : 1500; if (HOST.lock.state === 'locked') { min = 0; render(); window.bokslLockScreen(); await HOST.lock.opened; } const t0 = Date.now(), t = setInterval(() => { const el = Date.now() - t0; if (el >= min && ready || el > 5000) { clearInterval(t); if (!$('#cover').classList.contains('go')) uncover(); } }, 80); });
+window.bokslApp = { $, $$, S, ACT, dlg, open, head, line, esc, toast, patch, cfg, look, own, setLook, LS, render, restore, go, today, logDay, USES, use, badge, keepNow, flushAll, typing, SKINS, FONTS, PAPERS, stickerSrc, downloads: () => downloads, fit, cover, shut, wait };
 }

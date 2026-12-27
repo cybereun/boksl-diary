@@ -91,6 +91,17 @@
     const raw = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: te.encode('boksl-invite-v1'), iterations: 210000 }, k, 256));
     return { id: b64(await derive(raw, 'boksl', 'invite-id')), key: await derive(raw, 'boksl', 'invite-key') };
   }
-  const api = { Clock, write, mergeInto, read, equal, check, flatten, seal, unseal, rid, sha, token, rand, b64, un64, derive, newCode, cleanCode, codeKeys };
+  /* ── 이 기기 잠금 ── 자료 열쇠는 무작위이고, 암호와 복구 코드는 그 열쇠를 감싸는 데만 씁니다 */
+  const boxKey = raw => crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+  async function box(k, context, u8) { const iv = rand(12), ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: te.encode(context) }, k, u8)), out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12); return out; }
+  const unbox = async (k, context, u8) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.subarray(0, 12), additionalData: te.encode(context) }, k, u8.subarray(12)));
+  async function passKey(pass, salt, iterations) {
+    const k = await crypto.subtle.importKey('raw', te.encode(String(pass).normalize('NFKC')), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations }, k, 256));
+  }
+  const newLockCode = () => [...rand(24)].map(x => ABC[x & 31]).join('').replace(/(.{4})(?=.)/g, '$1-');
+  async function lockCodeKey(code) { const c = cleanCode(code); if (c.length !== 24) throw Error('복구 코드는 24자예요'); return derive(te.encode(c), 'boksl', 'lock-recovery'); }
+  const zip = s => pipe(te.encode(s), new CompressionStream('deflate-raw')), unzip = async u8 => td.decode(await pipe(u8, new DecompressionStream('deflate-raw')));
+  const api = { boxKey, box, unbox, passKey, newLockCode, lockCodeKey, zip, unzip, Clock, write, mergeInto, read, equal, check, flatten, seal, unseal, rid, sha, token, rand, b64, un64, derive, newCode, cleanCode, codeKeys };
   root.SyncCore = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

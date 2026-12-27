@@ -1,6 +1,6 @@
 'use strict';
 // 복슬 다이어리: Windows 본체. 투명 창, 트레이, 백업, 알림, 자동 업데이트.
-const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, safeStorage, protocol, net, screen, globalShortcut, Notification, nativeImage, session } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, safeStorage, powerMonitor, protocol, net, screen, globalShortcut, Notification, nativeImage, session } = require('electron');
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), { pathToFileURL } = require('node:url');
 const { startUpdates } = require('./updates.cjs');
 const ROOT = path.join(__dirname, '..', 'app'), ORIGIN = 'app://boksl';
@@ -34,11 +34,13 @@ else {
     globalShortcut.unregisterAll(); hotOK = true; if (cfg.hotkey) try { hotOK = globalShortcut.register(cfg.hotkey, toggle); } catch { hotOK = false; }
     if (process.platform === 'win32' && app.isPackaged && !process.windowsStore && !SMOKE) app.setLoginItemSettings({ openAtLogin: !!cfg.autostart, args: ['--hidden'] });
   }
+  /* 쓰던 글이 저장될 시간을 주고 끝내기 */
+  const bye = () => { win?.webContents.send('event', 'quit'); setTimeout(() => { quitting = true; app.quit(); }, 1500); };
   function menu() {
     tray?.setContextMenu(Menu.buildFromTemplate([
       { label: '복슬 열기', click: show }, { label: '항상 위에', type: 'checkbox', checked: !!cfg.onTop, click: i => { cfg.onTop = i.checked; saveCfg(); apply(); } },
       { label: '설정', click: () => { show(); win.webContents.send('event', 'settings'); } }, ...(updates.enabled ? [{ label: '업데이트 확인', click: () => { show(); win.webContents.send('event', 'settings', 'update'); updates.check(true); } }] : []),
-      { type: 'separator' }, { label: '끝내기', click: () => { quitting = true; app.quit(); } }]));
+      { type: 'separator' }, { label: '끝내기', click: bye }]));
   }
   /* 작업표시줄 아이콘: 업데이트로 앱 폴더가 잠깐 비는 사이 Windows가 빈 아이콘을 기억하지 않도록, 지워지지 않는 자리에 두고 알려 줌 */
   function taskbarIcon() {
@@ -63,7 +65,7 @@ else {
     win.once('ready-to-show', () => { apply(); if (!process.argv.includes('--hidden')) show(); });
     const keepB = () => { if (!win.isMinimized() && win.isVisible()) { cfg.bounds = win.getBounds(); saveCfg(); } }; win.on('moved', keepB); win.on('resize', keepB); win.on('move', keepB);
     win.on('close', e => { if (!quitting && cfg.closeToTray && !SMOKE) { e.preventDefault(); win.hide(); } });
-    win.on('session-end', saveNow);
+    win.on('session-end', saveNow); for (const e of ['hide', 'minimize']) win.on(e, () => win.webContents.send('event', 'away'));
     win.webContents.setWindowOpenHandler(({ url }) => { if (/^https:\/\/(github\.com\/cybereun\/|boksl\.cybereunny\.workers\.dev)/.test(url)) shell.openExternal(url); return { action: 'deny' }; });
     win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith(ORIGIN + '/')) e.preventDefault(); });
     win.webContents.on('render-process-gone', () => { if (!quitting) win.reload(); });
@@ -98,6 +100,8 @@ else {
     async photoMissing(ids) { const have = new Set(await fsp.readdir(path.join(BACK, 'photos')).catch(() => [])); return ids.filter(i => !have.has(safe(i) + '.jpg')); },
     photoSave: (id, u8) => atomic(path.join(BACK, 'photos', safe(id) + '.jpg'), Buffer.from(u8)),
     photoRead: id => fsp.readFile(path.join(BACK, 'photos', safe(id) + '.jpg')).then(b => new Uint8Array(b)).catch(() => null),
+    photoList: async () => (await fsp.readdir(path.join(BACK, 'photos')).catch(() => [])).map(f => /^([\w-]{1,80})\.jpg$/.exec(f)?.[1]).filter(Boolean),
+    async rewriteBackup(f, json) { if (!/^boksl-[\w-]+\.json$/.test(f)) throw Error('잘못된 파일 이름'); await fsp.access(path.join(BACK, f)); await atomic(path.join(BACK, f), String(json)); },
     openBackups: async () => { await fsp.mkdir(BACK, { recursive: true }); return shell.openPath(BACK); },
     /* 공유 폴더 동기화 */
     async pickFolder() { const r = await dialog.showOpenDialog(win, { title: '동기화 폴더 고르기 (OneDrive, Google Drive 등)', properties: ['openDirectory', 'createDirectory'] }); if (r.canceled) return ''; cfg.folder = r.filePaths[0]; saveCfg(); return cfg.folder; },
@@ -122,15 +126,15 @@ else {
     });
     session.defaultSession.setPermissionRequestHandler((_, p, ok) => ok(['clipboard-sanitized-write', 'persistent-storage'].includes(p)));
     updates = startUpdates({ app, mode: cfg.update, send: s => win?.webContents.send('event', 'update', s) });
-    createWindow();
+    createWindow(); for (const e of ['lock-screen', 'suspend']) powerMonitor.on(e, () => win.webContents.send('event', 'lock'));
     tray = new Tray(nativeImage.createFromPath(path.join(ROOT, 'icon-192.png')).resize({ width: 32, height: 32 })); tray.setToolTip('복슬 다이어리'); tray.on('click', toggle); menu();
     timer = setInterval(() => { const d = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), k = d.toDateString() + hm; if (cfg.reminder === hm && reminded !== k) { reminded = k; remind(); } }, 15000); timer.unref?.();
     if (SMOKE) win.webContents.once('did-finish-load', async () => {
       const js = c => win.webContents.executeJavaScript(c); let r;
       try {
         await new Promise(ok => setTimeout(ok, 5000));
-        r = await js(`(async()=>{const c=boksl.native,s=await c.protect('비밀');await c.backup('smoke','{}');return {version:(await c.info()).version,updates:(await c.info()).updates,crypt:await c.unprotect(s)==='비밀',backups:(await c.backups()).length,pages:document.querySelectorAll('.page').length,font:document.fonts.check("20px Gaegu"),glass:document.documentElement.classList.contains('glass')}})()`);
-        r.ok = r.crypt && r.backups > 0 && r.pages === 2 && r.glass;
+        r = await js(`(async()=>{const c=boksl.native,s=await c.protect('비밀');await c.backup('smoke','{}');const k=boksl.lock;await k.enable('smoke-1',SyncCore.newLockCode());const os=(await k.rec()).pass.os===1,wrong=await k.unwrap('x').then(()=>0,()=>1);await k.disable('smoke-1');return {lock:os&&!!wrong&&k.state==='off',version:(await c.info()).version,updates:(await c.info()).updates,crypt:await c.unprotect(s)==='비밀',backups:(await c.backups()).length,pages:document.querySelectorAll('.page').length,font:document.fonts.check("20px Gaegu"),glass:document.documentElement.classList.contains('glass')}})()`);
+        r.ok = r.crypt && r.lock && r.backups > 0 && r.pages === 2 && r.glass;
         await fsp.mkdir(SMOKE, { recursive: true }); await fsp.writeFile(path.join(SMOKE, 'shot.png'), (await win.webContents.capturePage()).toPNG());
       } catch (e) { r = { ok: false, error: String(e) }; }
       fs.mkdirSync(SMOKE, { recursive: true }); fs.writeFileSync(path.join(SMOKE, 'result.json'), JSON.stringify(r));

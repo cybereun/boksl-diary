@@ -2,7 +2,7 @@
 {
   const A = window.bokslApp, B = window.boksl, N = B.native, Y = B.sync, { $, esc, line, toast, dlg } = A;
   let tab = 'look', prefs = null, info = null, up = null, pane = '', extra = {}, seen = 0;
-  const TABS = [['look', '꾸미기'], ...(N ? [['win', '창']] : []), ['sync', '동기화'], ...(N ? [['noti', '알림'], ['update', '업데이트']] : []), ['back', '백업'], ['about', '정보']];
+  const TABS = [['look', '꾸미기'], ['lock', '잠금'], ...(N ? [['win', '창']] : []), ['sync', '동기화'], ...(N ? [['noti', '알림'], ['update', '업데이트']] : []), ['back', '백업'], ['about', '정보']];
   const row = (t, d, c) => `<div class="opt"><div><b>${t}</b>${d ? `<small>${d}</small>` : ''}</div>${c}</div>`;
   const tg = (k, on, l) => `<button class="tg" role="switch" data-a="${k}" aria-checked="${!!on}" aria-label="${l}"></button>`;
   const sel = (k, v, o, l) => `<select data-pref="${k}" aria-label="${l}">${o.map(x => `<option value="${x[0]}" ${String(v) === String(x[0]) ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>`;
@@ -10,7 +10,22 @@
   const ago = t => { if (!t) return '아직 없음'; const m = (Date.now() - t) / 6e4; return m < 1 ? '방금' : m < 60 ? `${m | 0}분 전` : m < 1440 ? `${m / 60 | 0}시간 전` : `${m / 1440 | 0}일 전`; };
   const size = n => n > 1e6 ? (n / 1e6).toFixed(1) + 'MB' : Math.ceil(n / 1e3) + 'KB';
 
+  const L = B.lock, pw = (id, ph, ac = 'new-password') => `<input id="${id}" class="fld" type="password" style="width:100%;margin-top:8px" maxlength="64" placeholder="${ph}" aria-label="${ph}" autocomplete="${ac}">`;
   const P = {
+    lock() {
+      const err = extra.err ? `<p class="note bad" role="alert">${esc(extra.err)}</p>` : '', dis = extra.busy ? 'disabled' : '', back = '<button type="button" class="btn sub" data-a="s_pane">그만두기</button>';
+      const form = (k, h, body, ok) => `<h4>${h}</h4><form data-lk="${k}">${body}${err}<div class="chips" style="margin-top:14px"><button class="btn" ${dis}>${extra.busy ? '잠시만요' : ok}</button>${back}</div></form>`;
+      if (extra.lcode) return `<h4>복구 코드를 적어 두세요</h4><p class="note">암호를 잊었을 때 일기를 여는 유일한 방법이에요. 다시 보여 줄 수 없고, 만든 사람도 열어 줄 수 없어요. 이 PC나 휴대폰이 아닌 곳에 적어 두세요.</p><div class="code">${extra.lcode}</div><div class="chips" style="margin:12px 0"><button class="btn sub" data-a="l_copy">복사</button><button class="btn sub" data-a="l_file">파일로 저장</button></div>${form(extra.lnew ? 'renew' : 'on', '적은 코드의 마지막 4자를 넣어 주세요', '<input id="l4" class="fld" style="width:9em;text-transform:uppercase" maxlength="4" autocomplete="off" aria-label="복구 코드 마지막 4자">', extra.lnew ? '새 코드로 바꾸기' : '잠금 켜기')}`;
+      if (L.state !== 'open') return pane === 'set' ? form('make', '암호 정하기', pw('l1', '암호 (4자 이상)') + pw('l2', '한 번 더') + '<p class="note">숫자 4자리는 옆 사람이 보는 것만 막아 줘요. 8자 이상이면 훨씬 안전해요.</p>', '다음')
+        : `<div class="stat"><img src="${A.stickerSrc('sh1')}" alt=""><div><b>잠금이 꺼져 있어요</b><small>켜면 열 때마다 암호를 물어요.</small></div><button class="btn" data-a="s_pane" data-k="set">잠금 켜기</button></div><h4>켜면 이렇게 돼요</h4><p class="note">일기, 사진${N ? ', 자동 백업' : ''}, 저장한 백업 파일이 암호 없이는 읽을 수 없게 바뀌어요. 자리를 비우면 스스로 잠겨요. 암호는 이 기기에서만 쓰고, 다른 기기는 그 기기에서 따로 켜요.</p><p class="note bad">암호와 복구 코드를 모두 잃으면 이 기기의 일기를 아무도 열 수 없어요.</p>`;
+      if (pane === 'pw') return form('pw', '암호 바꾸기', pw('l0', '지금 암호', 'current-password') + pw('l1', '새 암호 (4자 이상)') + pw('l2', '새 암호 한 번 더'), '바꾸기');
+      if (pane === 'code') return form('code', '새 복구 코드', pw('l0', '지금 암호', 'current-password') + '<p class="note">앞으로는 새 코드만 쓸 수 있어요. 지금까지 만든 백업은 이 기기에서는 그대로 열리지만, 다른 기기에서는 예전 코드가 필요해요.</p>', '만들기');
+      if (pane === 'off') return form('off', '잠금 끄기', pw('l0', '지금 암호', 'current-password') + `<p class="note">일기와 사진${N ? ', 자동 백업' : ''}을 다시 암호 없이 저장해요.</p>`, '잠금 끄기');
+      return `<div class="stat"><img src="${A.stickerSrc('sh1')}" alt=""><div><b>잠금을 쓰고 있어요</b><small>일기와 사진${N ? ', 백업' : ''}이 암호로 잠겨 있어요</small></div><button class="btn" data-a="lock">지금 잠그기</button></div>
+      ${Y.creds?.mode === 'folder' ? '<p class="note bad">클라우드 폴더로 동기화하는 중이에요. 그 폴더에 있는 파일은 잠기지 않아요. 함께 지키려면 동기화를 [동기화 시작하기] 방식으로 바꿔 주세요.</p>' : ''}
+      ${row('자동으로 잠그기', N ? 'PC를 잠그거나 절전으로 들어가도 바로 잠겨요.' : '다른 앱을 보는 시간도 함께 세요.', `<select data-lidle aria-label="자동으로 잠그기">${[[0, N ? '창을 숨기면 바로' : '화면을 벗어나면 바로'], [1, '1분 뒤'], [5, '5분 뒤'], [15, '15분 뒤'], [60, '1시간 뒤']].map(x => `<option value="${x[0]}" ${L.idle === x[0] ? 'selected' : ''}>${x[1]}</option>`).join('')}</select>`)}
+      ${row('암호 바꾸기', '', '<button class="chip" style="padding:0 14px" data-a="s_pane" data-k="pw">바꾸기</button>')}${row('새 복구 코드', '적어 둔 코드를 잃어버렸다면 새로 만드세요.', '<button class="chip" style="padding:0 14px" data-a="s_pane" data-k="code">만들기</button>')}${row('잠금 끄기', '', '<button class="chip" style="padding:0 14px" data-a="s_pane" data-k="off">끄기</button>')}`;
+    },
     look() {
       const s = A.look(), sk = document.documentElement.dataset.skin;
       return `<h4>쓰는 방식</h4>${chips('use', A.use(), A.USES)}<p class="note">고른 것에 맞는 칸만 보여 줘요. 이미 적은 기록은 숨기거나 지우지 않아요.</p><h4>표지</h4><div class="skins">${A.SKINS.map(x => `<button data-a="s_skin" data-k="${x[0]}" style="--a:${x[2]};--b:${x[3]};${x[0] === 'night' ? '' : 'color:#4b2430'}" aria-pressed="${sk === x[0]}">${x[1]}</button>`).join('')}</div>
@@ -41,9 +56,9 @@
       ${info.updates ? row('새 버전이 나오면', '자동으로 하면 기록을 저장하고 백업한 뒤 설치하고 다시 열어요. 글을 쓰는 중에는 기다려요.', sel('update', prefs.update, [['auto', '자동으로 설치'], ['ask', '먼저 물어보기'], ['off', '확인하지 않기']], '업데이트 방식')) : ''}`;
     },
     back() {
-      return `<h4>파일로 옮기기</h4><div class="chips"><button class="btn" data-a="b_save">파일로 저장</button><button class="btn sub" data-a="b_load">백업 불러오기</button></div><p class="note">사진까지 한 파일에 담아요. 불러오면 지금 기록과 합쳐지고, 같은 칸은 백업 내용으로 바뀌어요. 파일은 암호로 잠기지 않으니 안전한 곳에 두세요.</p>
+      return `<h4>파일로 옮기기</h4><div class="chips"><button class="btn" data-a="b_save">파일로 저장</button><button class="btn sub" data-a="b_load">백업 불러오기</button></div><p class="note">사진까지 한 파일에 담아요. 불러오면 지금 기록과 합쳐지고, 같은 칸은 백업 내용으로 바뀌어요. ${L.state === 'open' ? '파일은 잠겨 있어서, 다른 기기에서 열 때는 잠금 복구 코드가 필요해요.' : '파일은 암호로 잠기지 않으니 안전한 곳에 두세요.'}</p>
       ${N ? `<h4>자동 백업</h4>${row('보관할 개수', '하루에 한 번, 동기화를 새로 연결할 때, 업데이트하기 전에 백업해요.', sel('keep', prefs.keep, [[7, '7개'], [14, '14개'], [30, '30개'], [90, '90개']], '보관할 개수'))}<div class="chips" style="margin:12px 0"><button class="btn sub" data-a="b_now">지금 백업</button><button class="btn sub" data-a="b_dir">폴더 열기</button></div>${(extra.backs || []).slice(0, 12).map(b => `<div class="dev"><div><b>${b.at.slice(0, 4)}.${b.at.slice(4, 6)}.${b.at.slice(6, 8)} ${b.at.slice(9, 11)}:${b.at.slice(11, 13)}</b><small>${{ auto: '자동', manual: '직접 만듦', 'before-sync': '동기화 연결 전', 'before-update': '업데이트 전', 'before-restore': '불러오기 전' }[b.tag] || ''} ${size(b.size)}</small></div><button class="chip" style="padding:0 14px" data-a="b_back" data-k="${esc(b.file)}">불러오기</button></div>`).join('')}` : ''}
-      <h4>모두 지우기</h4>${pane === 'erase' ? '<p class="note bad">이 기기의 일기, 꾸미기, 사진이 모두 사라져요. 다른 기기의 기록은 그대로 있어요.</p><div class="chips"><button class="btn warn" data-a="x_erase">이 기기에서 모두 지우기</button><button class="btn sub" data-a="s_pane">그만두기</button></div>' : '<div class="chips"><button class="btn sub" data-a="s_pane" data-k="erase">이 기기의 기록 지우기</button></div>'}`;
+      <h4>모두 지우기</h4>${pane === 'erase' ? `<p class="note bad">이 기기의 일기, 꾸미기, 사진${L.state === 'open' ? ', 잠금' : ''}이 모두 사라져요. 다른 기기의 기록은 그대로 있어요.${N && L.state === 'open' ? ' 남는 백업은 복구 코드로만 열 수 있어요.' : ''}</p><div class="chips"><button class="btn warn" data-a="x_erase">이 기기에서 모두 지우기</button><button class="btn sub" data-a="s_pane">그만두기</button></div>` : '<div class="chips"><button class="btn sub" data-a="s_pane" data-k="erase">이 기기의 기록 지우기</button></div>'}`;
     },
     about: () => `<div class="stat"><img src="${A.stickerSrc('sh1')}" alt=""><div><b>복슬 다이어리</b><small>${N ? '버전 ' + esc(info.version) : '웹 버전'}</small></div></div><p class="note">일기는 이 기기에 저장돼요. 동기화를 켜면 기기에서 암호로 잠근 뒤 보내서, 서버를 운영하는 사람도 읽을 수 없어요. 광고와 사용 기록 수집은 없어요.</p><h4>글꼴과 도구</h4><p class="note">개구쟁이, 감자꽃, 하이멜로디, 나눔손글씨 펜, 푸어스토리, 고운돋움, 주아: SIL Open Font License 1.1. QR 코드: Kazuhiko Arase, MIT License.</p>${N ? '<div class="chips"><button class="btn sub" data-a="s_quit">앱 끝내기</button></div>' : ''}`,
     sync() {
@@ -79,16 +94,18 @@
     if (tab === 'sync' && Y.creds?.mode === 'cloud' && !pane) { const my = ++seen; try { const d = await Y.devices(); if (my !== seen) return; extra.devices = d; } catch { extra.devices ||= null; } if (isOpen() && tab === 'sync' && !pane) draw(true); }
   };
   window.bokslSettings = async (k) => {
+    if (A.shut()) return;
     if (N) { prefs = await N.prefs(); info = await N.info(); up = info.update; } if (k && P[k]) tab = k;
     extra = extra.recovery ? extra : {}; pane = ''; draw(); load();
   };
+  L.addEventListener('change', () => A.render());
   dlg.addEventListener('close', () => dlg.classList.remove('set'));
   Y.addEventListener('change', () => { if (isOpen() && tab === 'sync' && !pane && !extra.recovery) draw(true); });
   Y.addEventListener('devices', () => { if (isOpen() && tab === 'sync') { if (pane === 'add') { pane = ''; toast('새 기기가 연결됐어요'); } load(); } });
   const pref = async p => { prefs = await N.setPrefs(p); window.bokslThrough = prefs.through; draw(); };
   const grab = () => { for (const [id, k] of [['dn', 'name'], ['jc', 'code'], ['sv', 'server']]) if ($('#' + id)) extra[k] = $('#' + id).value; };
   const busy = async f => { const rc = $('#rc')?.value; grab(); extra.err = ''; extra.busy = true; draw(); try { await f(rc); extra.busy = false; } catch (e) { extra.busy = false; extra.err = e.message; } draw(); load(); };
-  const backupNow = async tag => { A.keepNow(); await B.settle(); const ids = await N.photoMissing(await B.photoIds()); for (const id of ids) await N.photoSave(id, await B.photoBytes(id)); await N.backup(tag, JSON.stringify(B.dump())); };
+  const backupNow = async tag => { if (A.shut()) return; A.keepNow(); await B.settle(); const ids = await N.photoMissing(await B.photoIds()); for (const id of ids) await N.photoSave(id, await B.sealPhoto(id, await B.photoBytes(id))); await N.backup(tag, await B.sealText(JSON.stringify(B.dump()))); };
   if (N) B.backup = backupNow;
   Object.assign(A.ACT, {
     s_tab: t => { tab = t.dataset.k; pane = ''; extra = extra.recovery ? extra : {}; draw(); load(); $('.sn [aria-selected=true]').scrollIntoView({ inline: 'center', block: 'nearest' }); },
@@ -96,7 +113,8 @@
     s_skin: t => { A.setLook({ skin: t.dataset.k }); draw(true); }, s_font: t => { A.setLook({ font: t.dataset.k }); draw(true); document.fonts.load(`20px '${t.dataset.k}'`).then(A.fit); }, s_bar: t => { A.setLook({ bar: t.dataset.k }); draw(true); },
     s_paper: t => { A.patch('meta', 'settings', { paper: t.dataset.k }); A.render(); draw(true); },
     s_own: () => { const s = A.look(); if (A.own()) localStorage.removeItem('bokslLook'); else A.LS.set('bokslLook', { skin: s.skin, font: s.font, bar: s.bar }); A.render(); draw(true); },
-    s_size: t => { if (t.dataset.k === 'center') N.center(); else N.size(...t.dataset.k.split(',').map(Number)); }, s_try: () => N.notifyTest(), s_quit: () => { A.keepNow(); N.quit(); },
+    s_size: t => { if (t.dataset.k === 'center') N.center(); else N.size(...t.dataset.k.split(',').map(Number)); }, s_try: () => N.notifyTest(), s_quit: async () => { await B.drain(); N.quit(); },
+    l_copy: async () => { try { await navigator.clipboard.writeText(extra.lcode); toast('복사했어요'); } catch { toast('코드를 길게 눌러 복사해 주세요'); } }, l_file: () => A.downloads().save({ filename: '복슬-잠금-복구코드.txt', data: extra.lcode }).then(() => toast('저장했어요')).catch(() => {}),
     ...Object.fromEntries(['onTop', 'through', 'closeToTray', 'autostart'].map(k => ['p_' + k, () => pref({ [k]: !prefs[k] })])), p_rem: () => pref({ reminder: prefs.reminder ? '' : '21:00' }),
     u_check: () => N.checkUpdate(), u_get: () => N.download(), u_now: () => installNow(),
     y_now: () => Y.now(), y_add: () => busy(async () => { extra.invite = await Y.invite(); pane = 'add'; }), y_create: () => busy(async () => { extra.recovery = await Y.create(extra.name, extra.server); pane = ''; }),
@@ -105,12 +123,41 @@
     y_ask: t => { extra.drop = t.dataset.k; draw(true); }, y_drop: t => busy(async () => { await Y.removeDevice(t.dataset.k); toast('기기 연결을 해제했어요'); }), y_newrec: () => busy(async () => { extra.recovery = await Y.newRecovery(); }),
     y_copy: async t => { try { await navigator.clipboard.writeText(extra[t.dataset.k]); toast('복사했어요'); } catch { toast('코드를 길게 눌러 복사해 주세요'); } }, y_file: () => A.downloads().save({ filename: '복슬-복구코드.txt', data: extra.recovery }).then(() => toast('저장했어요')).catch(() => {}),
     y_kept: () => { extra.recovery = ''; draw(); load(); }, y_photo: async () => { await Y.setPhotos(!!Y.creds.noPhotos); draw(true); },
-    b_save: async () => { try { A.keepNow(); await A.downloads().save({ filename: `boksl-${A.today()}.json`, data: JSON.stringify(await B.full()) }); toast('백업 파일을 저장했어요'); } catch { toast('저장하지 않았어요'); } }, b_load: () => $('#restore').click(),
+    b_save: async () => { try { A.keepNow(); await A.downloads().save({ filename: `boksl-${A.today()}.json`, data: await B.sealText(JSON.stringify(await B.full())) }); toast('백업 파일을 저장했어요'); } catch { toast('저장하지 않았어요'); } }, b_load: () => $('#restore').click(),
     b_now: async () => { await backupNow('manual'); toast('백업했어요'); load(); }, b_dir: () => N.openBackups(),
-    b_back: async t => { try { await backupNow('before-restore'); await A.restore(await N.readBackup(t.dataset.k), async text => { const o = {}; for (const id of new Set(text.match(/"p[\w-]{16}"/g)?.map(x => x.slice(1, -1)) || [])) if (!B.hasPhoto(id)) { const u = await N.photoRead(id); if (u) o[id] = { type: 'image/jpeg', b64: B.core.b64(u) }; } await B.addPhotos(o); }); dlg.close(); } catch { toast('이 백업은 읽을 수 없어요'); } },
+    b_back: async t => { try { await backupNow('before-restore'); await A.restore(await N.readBackup(t.dataset.k), async text => { const o = {}; for (const id of new Set(text.match(/"p[\w-]{16}"/g)?.map(x => x.slice(1, -1)) || [])) if (!B.hasPhoto(id)) { const u = await B.openPhoto(id, await N.photoRead(id)); if (u) o[id] = { type: 'image/jpeg', b64: B.core.b64(u) }; } await B.addPhotos(o); }); dlg.close(); } catch (e) { if (!e?.cancel) toast('이 백업은 읽을 수 없어요'); } },
     x_erase: async () => { if (N) await backupNow('manual').catch(() => {}); localStorage.removeItem('bokslLook'); await B.erase(); },
   });
   dlg.addEventListener('change', e => { const k = e.target.dataset.pref; if (!k) return; const v = e.target.value; e.target.blur(); if (k === 'reminder' && !v) return; pref({ [k]: ['zoom', 'opacity', 'keep'].includes(k) ? +v : v }); });
+
+  /* 잠금 화면의 입력: 앱의 다른 폼 처리에 섞이지 않게 여기서 끝냄 */
+  dlg.addEventListener('submit', async e => {
+    const f = e.target.dataset.lk; if (!f) return; e.preventDefault(); e.stopPropagation(); if (extra.busy) return;
+    const v = id => $('#' + id)?.value || '', old = v('l0'), a = v('l1'), b = v('l2'), last = v('l4');
+    extra.err = ''; extra.busy = true; draw();
+    try {
+      if (f === 'make' || f === 'pw') { if ([...a].length < 4) throw Error('암호는 4자 이상으로 해 주세요'); if (a !== b) throw Error('두 암호가 달라요'); }
+      if (['on', 'renew'].includes(f) && last.toUpperCase() !== extra.lcode.slice(-4)) throw Error('마지막 4자가 달라요. 적어 둔 코드를 확인해 주세요');
+      if (f === 'make') { extra.lpass = a; extra.lcode = B.core.newLockCode(); extra.lnew = false; }
+      if (f === 'on') { await L.enable(extra.lpass, extra.lcode); extra = {}; pane = ''; toast('이제 일기가 잠겨요'); }
+      if (f === 'pw') { await L.change(old, a); pane = ''; toast('암호를 바꿨어요'); }
+      if (f === 'code') { await L.unwrap(old); extra.lpass = old; extra.lcode = B.core.newLockCode(); extra.lnew = true; }
+      if (f === 'renew') { await L.newCode(extra.lpass, extra.lcode); extra = {}; pane = ''; toast('복구 코드를 바꿨어요'); }
+      if (f === 'off') { await L.disable(old); pane = ''; toast('잠금을 껐어요'); }
+    } catch (x) { extra.err = x.message; }
+    extra.busy = false; draw(); $('.sp1 input')?.focus();
+  });
+  dlg.addEventListener('close', () => { if (extra.lpass) { extra = {}; pane = ''; } });
+  dlg.addEventListener('change', e => { if ('lidle' in e.target.dataset) L.setIdle(+e.target.value); });
+  /* 잠긴 백업 열기: 이 기기의 열쇠로 안 열리면 복구 코드를 물어봄 */
+  window.bokslOpenBackup = async text => {
+    try { return await B.openText(text); } catch (e) { if (!e.need) throw e; }
+    return new Promise((ok, no) => {
+      dlg.classList.remove('set'); A.open(A.head('잠긴 백업이에요') + `<p class="note">백업을 만든 기기의 잠금 복구 코드를 넣어 주세요.</p><form data-bk><input id="bk" class="fld" style="width:100%;text-transform:uppercase;font:700 18px ui-monospace,Consolas,monospace" maxlength="40" autocomplete="off" aria-label="잠금 복구 코드"><p class="note bad" role="alert"></p><button class="btn">열기</button></form>`); $('#bk').focus();
+      const bye = () => no({ cancel: true }); dlg.addEventListener('close', bye, { once: true });
+      $('[data-bk]').onsubmit = async e => { e.preventDefault(); e.stopPropagation(); try { const t = await B.openText(text, $('#bk').value); dlg.removeEventListener('close', bye); ok(t); } catch (x) { $('[data-bk] .bad').textContent = x.message; } };
+    });
+  };
 
   /* ───────── 업데이트: 쓰는 중이면 기다렸다가 저장, 백업, 설치, 다시 실행 ───────── */
   let lastKey = Date.now(), later = false, count = null, going = false;
@@ -119,7 +166,7 @@
   async function installNow() { if (going) return; going = true; bar('저장하고 새 버전을 설치하는 중이에요'); if (document.activeElement?.blur) document.activeElement.blur(); A.keepNow(); await A.flushAll(); try { await backupNow('before-update'); await Promise.race([Y.now(), new Promise(r => setTimeout(r, 4000))]); } catch {} N.install(); setTimeout(() => { going = false; bar(''); }, 60000); }
   A.ACT.u_later = () => { later = true; count = null; bar(''); toast('앱을 끝낼 때 설치할게요'); };
   if (N) {
-    N.on((k, v) => { if (k === 'settings') window.bokslSettings(v); if (k === 'today') A.go('one', A.logDay()); if (k === 'update') { up = v; if (isOpen() && tab === 'update') draw(true); if (v.state === 'available' && !later) bar(`새 버전 ${esc(v.version)}이 나왔어요 <button class="btn" data-a="u_get">설치하기</button><button class="btn sub" data-a="u_later">나중에</button>`); if (v.state === 'downloading') bar(''); if (v.state === 'ready') { later = false; count = null; } } });
+    N.on((k, v) => { if (k === 'settings') window.bokslSettings(v); if (k === 'quit') B.drain().then(() => N.quit()); if (k === 'today') A.go('one', A.logDay()); if (k === 'update') { up = v; if (isOpen() && tab === 'update') draw(true); if (v.state === 'available' && !later) bar(`새 버전 ${esc(v.version)}이 나왔어요 <button class="btn" data-a="u_get">설치하기</button><button class="btn sub" data-a="u_later">나중에</button>`); if (v.state === 'downloading') bar(''); if (v.state === 'ready') { later = false; count = null; } } });
     N.info().then(i => { info = i; up ||= i.update; }); N.prefs().then(p => { prefs = p; });
     setInterval(() => {
       if (up?.state !== 'ready' || later || going) return;
@@ -132,5 +179,5 @@
     setTimeout(() => daily().catch(() => {}), 9000); setInterval(() => daily().catch(() => {}), 36e5);
   }
   /* QR 코드로 들어온 휴대폰 */
-  if (B.invited) setTimeout(async () => { await window.bokslSettings('sync'); if (Y.creds) return toast('이 기기는 이미 연결돼 있어요'); extra.code = B.invited.replace(/(.{4})(?=.)/g, '$1-'); pane = 'join'; draw(); }, 2600);
+  if (B.invited) setTimeout(async () => { await L.opened; await A.wait(400); await window.bokslSettings('sync'); if (Y.creds) return toast('이 기기는 이미 연결돼 있어요'); extra.code = B.invited.replace(/(.{4})(?=.)/g, '$1-'); pane = 'join'; draw(); }, 2600);
 }

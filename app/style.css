@@ -248,6 +248,13 @@ dialog h4{font-size:18px;margin:20px 0 8px}
 #cover h1 small{display:block;font-size:.27em;line-height:1.300}
 #cover img{position:absolute}
 #cover .tip{position:absolute;bottom:5.500%;left:13%;right:4%;text-align:center;font:19px var(--ttl)}
+#cover.locked{cursor:default}#cover.locked .tip{display:none}#cover.locked .cb img:not(:first-of-type){display:none}#cover.locked .cb>img{width:42%!important;left:34%!important;top:33%;bottom:auto!important}
+.lk{position:absolute;left:17%;right:8%;bottom:5%;display:grid;gap:8px;color:#fff;cursor:default;-webkit-app-region:no-drag;app-region:no-drag}
+.lk b{font:23px var(--ttl);text-align:center;font-weight:400}.lk p{margin:0;font-size:15px;line-height:1.450}.lk input{height:48px;border-radius:15px;background:#fff;color:#4b2430;padding:0 14px;font-size:17px;width:100%;min-width:0}.lk input::placeholder{color:#8c5f6b}
+.lk .go{min-height:48px;border-radius:15px;background:#4b2430;color:#fff;font:18px var(--ttl)}.lkb{min-height:38px;color:#fff;font:16px var(--ttl);text-decoration:underline;text-underline-offset:4px}.lk .er{background:#fff;color:#b3172f;border-radius:12px;padding:8px 12px;text-align:center}
+#cover:has(.lk:not([data-step=pass])) .cb>:not(.lk){visibility:hidden}.lk:not([data-step=pass]){bottom:auto;top:50%;transform:translateY(-50%)}
+@media(max-width:640px),(max-height:760px){#cover.locked .cb>img{width:36%!important;left:37%!important}#cover.locked:has(.er) .cb>img{display:none}}
+.veil #app,.veil dialog,.veil #tray{visibility:hidden!important}
 #cover.go{opacity:0;pointer-events:none}#cover.go .cb{transform:rotateY(-115deg)}
 #cover.gone{visibility:hidden}
 

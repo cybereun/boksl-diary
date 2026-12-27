@@ -28,3 +28,9 @@ test('암호: 되돌아오고, 바꿔치기와 다른 열쇠는 거절', async (
   const c = C.newCode(); assert.match(c, /^[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/); assert.equal((await C.codeKeys(c)).id, (await C.codeKeys(c.toLowerCase().replace(/-/g, ' '))).id);
 });
 test('잘못된 기록은 받지 않는다', () => { for (const x of [[], { a: [1, 2] }, { __proto__x: 1 }, { 'a\n__proto__': ['000000000000a', 1] }]) assert.throws(() => C.check(x)); assert.equal({}.p, undefined); });
+test('잠금: 암호와 복구 코드가 같은 열쇠를 열고, 틀리면 열리지 않는다', async () => {
+  const key = C.rand(32), salt = C.rand(16), w = await C.seal(await C.passKey('복슬이 1', salt, 1000), 'lock-pass', C.b64(key)), code = C.newLockCode(), r = await C.seal(await C.lockCodeKey(code), 'lock-recovery', C.b64(key));
+  assert.equal(await C.unseal(await C.passKey('복슬이 1'.normalize('NFD'), salt, 1000), 'lock-pass', w), C.b64(key)); assert.equal(await C.unseal(await C.lockCodeKey(code.toLowerCase().replace(/-/g, ' ')), 'lock-recovery', r), C.b64(key));
+  await assert.rejects(C.unseal(await C.passKey('복슬이 2', salt, 1000), 'lock-pass', w)); await assert.rejects(C.lockCodeKey('ABCD')); assert.match(code, /^([2-9A-Z]{4}-){5}[2-9A-Z]{4}$/);
+  const k = await C.boxKey(key), b = await C.box(k, 'docs/days/1', new Uint8Array([1, 2, 3])); assert.deepEqual([...await C.unbox(k, 'docs/days/1', b)], [1, 2, 3]); await assert.rejects(C.unbox(k, 'docs/days/2', b)); assert.equal(await C.unzip(await C.zip('일기')), '일기');
+});

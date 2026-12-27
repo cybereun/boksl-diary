@@ -14,11 +14,28 @@
     r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
   });
   const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
-  const idb = {
+  const raw = {
     async get(s, k) { return req((await open).transaction(s).objectStore(s).get(k)); },
     async put(s, k, v) { return req((await open).transaction(s, 'readwrite').objectStore(s).put(v, k)); },
     async del(s, k) { return req((await open).transaction(s, 'readwrite').objectStore(s).delete(k)); },
     async all(s) { const o = (await open).transaction(s).objectStore(s), [k, v] = await Promise.all([req(o.getAllKeys()), req(o.getAll())]); return k.map((x, i) => [x, v[i]]); },
+    async keys(s) { return req((await open).transaction(s).objectStore(s).getAllKeys()); },
+  };
+  /* 잠금을 켜면 기록, 사진, 동기화 열쇠를 암호로 잠가서 넣습니다. 열쇠(dek)는 열려 있는 동안 메모리에만 있습니다 */
+  let dek = null, sealing = false, altKey = null;
+  const te = new TextEncoder(), td = new TextDecoder(), secret = (s, k) => s === 'docs' || s === 'photos' || s === 'kv' && k === 'creds';
+  async function pack(s, k, v) {
+    if (!sealing || !secret(s, k)) return v;
+    if (s === 'photos') { const { buf, ...m } = v; return { ...m, e: await C.box(dek, s + '/' + k, new Uint8Array(buf)) }; }
+    return { e: await C.box(dek, s + '/' + k, te.encode(JSON.stringify(v))) };
+  }
+  async function unpack(s, k, v) {
+    if (!v?.e || !secret(s, k)) return v; if (!dek) throw Error('잠겨 있어요');
+    const u = await C.unbox(dek, s + '/' + k, v.e); if (s === 'photos') { const { e, ...m } = v; return { ...m, buf: u.buffer }; } return JSON.parse(td.decode(u));
+  }
+  const idb = {
+    del: raw.del, async get(s, k) { return unpack(s, k, await raw.get(s, k)); }, async put(s, k, v) { return raw.put(s, k, await pack(s, k, v)); },
+    async all(s) { return Promise.all((await raw.all(s)).map(async ([k, v]) => [k, await unpack(s, k, v)])); },
   };
 
   /* ───────── 문서 저장소 ───────── */
@@ -51,9 +68,10 @@
     save(key); if (ch || fresh) tell([key]); return ch;
   }
   chan && (chan.onmessage = async ({ data }) => {
+    if (data.reload) { if (lock.state === 'open' || lock.state === 'off') await HOST.drain?.(); return location.reload(); }
+    if (lock.state !== 'open' && lock.state !== 'off') return;
     if (data.key) { const o = await idb.get('docs', data.key), d = docs.get(data.key) || blank(); docs.set(data.key, d); if (o && C.mergeInto(d.leaves, o.leaves)) { d.view = null; tell([data.key]); } if (o && sync.leader && o.dirty) { d.dirty = true; sync.soon(); } }
     if (data.photo) { await loadPhoto(data.photo); sync.leader && sync.soon(); }
-    if (data.reload) location.reload();
   });
   const snap = (id, d) => ({ id, exists: !!d, data: () => d ? viewOf(d) : undefined, metadata: { fromCache: false, hasPendingWrites: false } });
   const keyOf = path => path.split('/').slice(-2).join('/');
@@ -185,9 +203,77 @@
   for (const [t, e] of [[window, 'online'], [window, 'focus']]) t.addEventListener(e, () => { if (Date.now() - sync.last > 5000) sync.soon(50); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync.soon(50); });
 
+  /* ───────── 잠금 ───────── */
+  const later = () => { let ok; const p = new Promise(r => { ok = r; }); return [p, ok]; };
+  const [known, setKnown] = later(), [opened, setOpened] = later(), MAGIC = te.encode('BKL1'), HEAD = '{"app":"boksl2027","locked":1,';
+  const isBox = u => MAGIC.every((x, i) => u[i] === x);
+  const lock = mk({
+    state: 'checking', idle: 5, known, opened,
+    async load() { const r = await raw.get('kv', 'lock').catch(() => null); this.state = r ? 'locked' : 'off'; if (r) this.idle = r.idle ?? 5; else setOpened(); setKnown(); },
+    async rec() { return raw.get('kv', 'lock'); },
+    set(p) { this.state = p; this.dispatchEvent(new Event('change')); },
+    async byPass(pass, key) {
+      const salt = C.rand(16), iter = 600000; let w = await C.seal(await C.passKey(pass, salt, iter), 'lock-pass', C.b64(key)), os = 0;
+      if (native) try { w = await native.protect(w); os = 1; } catch {}   // Windows 계정으로 한 번 더 감싸서, 디스크만 떼어 가면 암호를 맞혀 볼 수 없게
+      return { salt, iter, w, os };
+    },
+    byCode: async (code, key) => C.seal(await C.lockCodeKey(code), 'lock-recovery', C.b64(key)),
+    /* 암호 확인: 다섯 번 틀리면 기다리게 함 */
+    async unwrap(pass) {
+      const r = await this.rec(), f = await raw.get('kv', 'lockfail') || { n: 0, until: 0 }, left = Math.ceil((f.until - Date.now()) / 1000);
+      if (left > 0) throw Error(`여러 번 틀려서 잠시 쉬어요. ${left > 60 ? Math.ceil(left / 60) + '분' : left + '초'} 뒤에 다시 해 주세요`);
+      let w = r.pass.w; if (r.pass.os) try { w = await native.unprotect(w); } catch { throw Error('이 PC의 보안 보관소를 읽지 못했어요. 복구 코드로 열어 주세요'); }
+      const k = await C.passKey(pass, r.pass.salt, r.pass.iter); let key; try { key = C.un64(await C.unseal(k, 'lock-pass', w)); } catch {}
+      if (!key) { f.n++; if (f.n >= 5) f.until = Date.now() + Math.min(600, 30 * 2 ** (f.n - 5)) * 1000; await raw.put('kv', 'lockfail', f); throw Error(f.n >= 5 ? '여러 번 틀려서 잠시 쉬어요' : '암호가 맞지 않아요'); }
+      await raw.del('kv', 'lockfail'); return key;
+    },
+    async use(key) { dek = await C.boxKey(key); sealing = true; },
+    async open(pass) { await this.use(await this.unwrap(pass)); setOpened(); this.set('open'); },
+    async recover(code, pass) {
+      const r = await this.rec(); let key; try { key = C.un64(await C.unseal(await C.lockCodeKey(code), 'lock-recovery', r.code)); } catch (e) { throw /24자/.test(e.message) ? e : Error('복구 코드가 맞지 않아요'); }
+      good(pass); await raw.put('kv', 'lock', { ...r, pass: await this.byPass(pass, key) }); await raw.del('kv', 'lockfail'); await this.use(key); setOpened(); this.set('open');
+    },
+    /* 켜기: 열쇠를 먼저 안전하게 적은 다음에 기록을 잠금. 도중에 꺼져도 다음에 열 때 이어서 함 */
+    async enable(pass, code) {
+      good(pass); if (this.state !== 'off') throw Error('이미 잠금을 쓰고 있어요'); const key = C.rand(32);
+      await raw.put('kv', 'lock', { v: 1, idle: this.idle, pass: await this.byPass(pass, key), code: await this.byCode(code, key), done: 0 });
+      const r = await this.rec(); if (C.b64(C.un64(await C.unseal(await C.lockCodeKey(code), 'lock-recovery', r.code))) !== C.b64(key)) { await raw.del('kv', 'lock'); throw Error('잠금을 켜지 못했어요'); }
+      await this.use(key); this.set('open'); await HOST.drain?.(); await this.sweep(true); chan?.postMessage({ reload: 1 });
+    },
+    async change(old, pass) { const key = await this.unwrap(old); good(pass); await raw.put('kv', 'lock', { ...await this.rec(), pass: await this.byPass(pass, key) }); },
+    async newCode(pass, code) { const key = await this.unwrap(pass); await raw.put('kv', 'lock', { ...await this.rec(), code: await this.byCode(code, key) }); },
+    async disable(pass) { await this.unwrap(pass); await HOST.drain?.(); sealing = false; await this.sweep(false); await raw.del('kv', 'lock'); await raw.del('kv', 'lockfail'); dek = null; this.set('off'); chan?.postMessage({ reload: 1 }); },
+    async setIdle(n) { this.idle = n; await raw.put('kv', 'lock', { ...await this.rec(), idle: n }); },
+    async now() { await HOST.drain?.(); chan?.postMessage({ reload: 1 }); location.reload(); },
+    /* 저장된 것을 하나씩 잠그거나 풀기 */
+    sweep(on) {
+      const run = idle.then(async () => {
+        for (const s of ['docs', 'photos']) for (const k of await raw.keys(s)) { const v = await raw.get(s, k); if (v && !!v.e !== on) { const n = await pack(s, k, await unpack(s, k, v)); if (on) await unpack(s, k, n); await raw.put(s, k, n); } }
+        const c = await raw.get('kv', 'creds'); if (c && !!c.e !== on) await raw.put('kv', 'creds', await pack('kv', 'creds', await unpack('kv', 'creds', c)));
+        if (native) {
+          for (const b of await native.backups()) try { const t = await native.readBackup(b.file), n = on ? await HOST.sealText(t) : await HOST.openText(t); if (n !== t) await native.rewriteBackup(b.file, n); } catch {}
+          for (const id of await native.photoList()) try { const u = await native.photoRead(id); if (isBox(u) !== on) await native.photoSave(id, on ? await HOST.sealPhoto(id, u) : await HOST.openPhoto(id, u)); } catch {}
+        }
+        if (on) await raw.put('kv', 'lock', { ...await this.rec(), done: 1 });
+      }); idle = run.catch(() => {}); return run;
+    },
+  });
+  const good = p => { if ([...String(p)].length < 4) throw Error('암호는 4자 이상으로 해 주세요'); };
+
   /* ───────── 화면 코드에 내어 주는 창구 ───────── */
   const HOST = window.boksl = {
-    native, sync, docs, SERVER, core: C,
+    native, sync, docs, SERVER, core: C, lock, drain: null,
+    /* 백업: 잠금을 켜면 백업도 잠김. 다른 기기에서는 복구 코드로 엶 */
+    async sealText(t) { if (!sealing || t.startsWith(HEAD)) return t; const r = await lock.rec(); return HEAD + `"code":${JSON.stringify(r.code)},"ct":"${C.b64(await C.box(dek, 'backup', await C.zip(t)))}"}`; },
+    async openText(t, code) {
+      let j; try { j = JSON.parse(t); } catch { throw Error('복슬 다이어리 백업 파일이 아니에요'); } if (!j.locked) return t; const ct = C.un64(j.ct);
+      for (const k of [dek, altKey]) if (k) try { return await C.unzip(await C.unbox(k, 'backup', ct)); } catch {}
+      if (!code) throw Object.assign(Error('이 백업은 잠겨 있어요'), { need: true });
+      let key; try { key = C.un64(await C.unseal(await C.lockCodeKey(code), 'lock-recovery', j.code)); } catch (e) { throw /24자/.test(e.message) ? e : Error('이 백업을 만들 때의 복구 코드가 아니에요'); }
+      altKey = await C.boxKey(key); return C.unzip(await C.unbox(altKey, 'backup', ct));
+    },
+    async sealPhoto(id, u) { if (!sealing || isBox(u)) return u; const b = await C.box(dek, 'bphoto/' + id, u), o = new Uint8Array(4 + b.length); o.set(MAGIC); o.set(b, 4); return o; },
+    async openPhoto(id, u) { if (!u || !isBox(u)) return u; for (const k of [dek, altKey]) if (k) try { return await C.unbox(k, 'bphoto/' + id, u.subarray(4)); } catch {} return null; },
     invited: (location.hash.match(/^#join-([\w-]{12,14})$/) || [])[1] || '',
     status() {
       const n = sync.pending();
@@ -197,12 +283,13 @@
     dump() { const out = { app: 'boksl2027', at: new Date().toISOString() }; for (const c of COLS) out[c] = {}; for (const [k, d] of docs) { const [c, id] = k.split('/'); out[c][id] = viewOf(d); } return out; },
     async full() { const o = this.dump(); o.photos = {}; for (const [id, r] of await idb.all('photos')) o.photos[id] = { type: r.type, b64: C.b64(r.buf) }; return o; },
     async addPhotos(ph) { for (const [id, r] of Object.entries(ph || {})) if (/^p[\w-]{16}$/.test(id) && !photos.has(id)) await addPhoto(id, r.type, C.un64(r.b64).buffer, true); },
-    async erase() { if (sync.creds) await sync.forget(); const d = await open; for (const s of ['docs', 'photos']) await req(d.transaction(s, 'readwrite').objectStore(s).clear()); try { localStorage.removeItem('boksl27'); } catch {} chan?.postMessage({ reload: 1 }); location.reload(); },
+    async erase() { if (sync.creds) await sync.forget(); const d = await open; for (const s of ['docs', 'photos']) await req(d.transaction(s, 'readwrite').objectStore(s).clear()); for (const k of ['creds', 'lock', 'lockfail']) await raw.del('kv', k); try { localStorage.removeItem('boksl27'); } catch {} chan?.postMessage({ reload: 1 }); location.reload(); },
     async settle() { await idle; }, hasPhoto: id => photos.has(id), async photoIds() { return [...photos.keys()]; }, async photoBytes(id) { return new Uint8Array((await idb.get('photos', id)).buf); },
     backup: null,
   };
   if (HOST.invited) history.replaceState(null, '', location.pathname);
   const boot = (async () => {
+    await lock.load(); await opened;
     for (const [k, d] of await idb.all('docs')) docs.set(k, { ...d, v: 0 });
     let node = await idb.get('kv', 'node'); if (!node) { node = C.b64(C.rand(6)); await idb.put('kv', 'node', node); }
     clock = new C.Clock(node, await idb.get('kv', 'clock') || ''); for (const [id] of await idb.all('photos')) await loadPhoto(id);
@@ -210,7 +297,7 @@
     try { sync.creds = await vault.get(); if (sync.creds) sync.state = 'idle'; } catch { sync.error = '동기화 열쇠를 읽지 못했어요. 다시 연결해 주세요'; }
     const lead = () => { sync.leader = true; sync.soon(200); return new Promise(() => {}); };
     if (navigator.locks) navigator.locks.request('boksl-sync', lead); else lead();
-    navigator.storage?.persist?.().catch(() => {});
+    navigator.storage?.persist?.().catch(() => {}); if (lock.state === 'open' && !(await lock.rec())?.done) lock.sweep(true);
   })();
   window.claude = { async use(n) {
     await boot;
