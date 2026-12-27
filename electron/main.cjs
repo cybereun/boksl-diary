@@ -1,5 +1,5 @@
 'use strict';
-// 복슬 2027: Windows 본체. 투명 창, 트레이, 백업, 알림, 자동 업데이트.
+// 복슬 다이어리: Windows 본체. 투명 창, 트레이, 백업, 알림, 자동 업데이트.
 const { app, BrowserWindow, Tray, Menu, ipcMain, dialog, shell, safeStorage, protocol, net, screen, globalShortcut, Notification, nativeImage, session } = require('electron');
 const fs = require('node:fs'), fsp = require('node:fs/promises'), path = require('node:path'), { pathToFileURL } = require('node:url');
 const { startUpdates } = require('./updates.cjs');
@@ -41,7 +41,7 @@ else {
       { type: 'separator' }, { label: '끝내기', click: () => { quitting = true; app.quit(); } }]));
   }
   function createWindow() {
-    win = new BrowserWindow({ ...fitBounds(cfg.bounds), minWidth: 700, minHeight: 540, frame: false, transparent: true, hasShadow: false, backgroundColor: '#00000000', resizable: false, maximizable: false, fullscreenable: false, show: false, title: '복슬 2027', icon: path.join(ROOT, 'icon-512.png'),
+    win = new BrowserWindow({ ...fitBounds(cfg.bounds), minWidth: 700, minHeight: 540, frame: false, transparent: true, hasShadow: false, backgroundColor: '#00000000', resizable: false, maximizable: false, fullscreenable: false, show: false, title: '복슬 다이어리', icon: path.join(ROOT, 'icon-512.png'),
       webPreferences: { preload: path.join(__dirname, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, backgroundThrottling: false } });
     win.once('ready-to-show', () => { apply(); if (!process.argv.includes('--hidden')) show(); });
     const keepB = () => { if (!win.isMinimized() && win.isVisible()) { cfg.bounds = win.getBounds(); saveCfg(); } }; win.on('moved', keepB); win.on('resize', keepB); win.on('move', keepB);
@@ -106,7 +106,7 @@ else {
     session.defaultSession.setPermissionRequestHandler((_, p, ok) => ok(['clipboard-sanitized-write', 'persistent-storage'].includes(p)));
     updates = startUpdates({ app, mode: cfg.update, send: s => win?.webContents.send('event', 'update', s) });
     createWindow();
-    tray = new Tray(nativeImage.createFromPath(path.join(ROOT, 'icon-192.png')).resize({ width: 32, height: 32 })); tray.setToolTip('복슬 2027 다이어리'); tray.on('click', toggle); menu();
+    tray = new Tray(nativeImage.createFromPath(path.join(ROOT, 'icon-192.png')).resize({ width: 32, height: 32 })); tray.setToolTip('복슬 다이어리'); tray.on('click', toggle); menu();
     timer = setInterval(() => { const d = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), k = d.toDateString() + hm; if (cfg.reminder === hm && reminded !== k) { reminded = k; remind(); } }, 15000); timer.unref?.();
     if (SMOKE) win.webContents.once('did-finish-load', async () => {
       const js = c => win.webContents.executeJavaScript(c); let r;

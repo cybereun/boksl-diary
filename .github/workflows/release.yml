@@ -23,9 +23,11 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm test
       - run: npm run dist
-      - name: Build an older version for the update test
-        shell: bash
-        run: npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=0.0.1 -c.directories.output=dist-old
+      - name: Get the version people have now
+        shell: pwsh
+        run: |
+          gh release download --pattern '*Setup*.exe' --dir dist-old --clobber
+          if ($LASTEXITCODE -ne 0) { throw 'no published release to update from' }
       - name: Install, auto-update, relaunch and check
         shell: pwsh
         run: ./scripts/verify-windows.ps1
@@ -38,8 +40,12 @@ jobs:
         run: |
           $v = (Get-Content package.json -Raw | ConvertFrom-Json).version
           node scripts/notes.mjs $v > notes.md
-          gh release create "v$v" --draft --target $env:GITHUB_SHA --title "복슬 2027 v$v" --notes-file notes.md
+          gh release create "v$v" --draft --target $env:GITHUB_SHA --title "복슬 다이어리 v$v" --notes-file notes.md
           if ($LASTEXITCODE -ne 0) { throw '이 버전은 이미 릴리스됐어요. package.json 버전을 올려 주세요' }
-          gh release upload "v$v" "dist/Boksl-2027-Setup-$v.exe" "dist/Boksl-2027-Setup-$v.exe.blockmap" dist/latest.yml
+          gh release upload "v$v" "dist/Boksl-Setup-$v.exe" "dist/Boksl-Setup-$v.exe.blockmap" dist/latest.yml
           if ($LASTEXITCODE -ne 0) { throw 'upload failed' }
           gh release edit "v$v" --draft=false --latest
+      - name: Update the old app from the real release page
+        if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        shell: pwsh
+        run: ./scripts/verify-windows.ps1 -Live

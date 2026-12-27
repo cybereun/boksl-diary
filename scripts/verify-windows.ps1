@@ -1,15 +1,19 @@
 # 실제 Windows에서: 옛 버전 설치 → 스스로 새 버전 받기 → 재설치 → 다시 실행 → 화면과 저장 점검
+param([switch]$Live)   # -Live: 진짜 GitHub 릴리스에서 업데이트 받기
 $ErrorActionPreference = 'Stop'
 $new = (Get-Content package.json -Raw | ConvertFrom-Json).version
 $check = Join-Path $PWD 'check'; New-Item -ItemType Directory -Force $check | Out-Null
 $exe = Join-Path $env:LOCALAPPDATA 'Programs\boksl-diary\Boksl2027.exe'
 $srv = Start-Process python -ArgumentList '-m','http.server','9123','--bind','127.0.0.1','--directory','dist' -PassThru -WindowStyle Hidden
 try {
-  Start-Process 'dist-old\Boksl-2027-Setup-0.0.1.exe' -ArgumentList '/S' -Wait
+  if (Test-Path $exe) { Start-Process (Get-ChildItem (Split-Path $exe) -Filter 'Uninstall*.exe').FullName -ArgumentList '/S' -Wait; Start-Sleep 8 }
+  Remove-Item (Join-Path $env:APPDATA 'Boksl2027'), (Join-Path $env:LOCALAPPDATA 'boksl-diary-updater') -Recurse -Force -ErrorAction SilentlyContinue
+  Start-Process (Get-ChildItem dist-old/*Setup*.exe | Select-Object -First 1).FullName -ArgumentList '/S' -Wait
   Get-Process Boksl2027 -ErrorAction SilentlyContinue | Stop-Process -Force
   if (!(Test-Path $exe)) { Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Programs') -Recurse -Depth 1 | Out-Host; throw "Not installed: $exe" }
   Write-Host "Installed $((Get-Item $exe).VersionInfo.ProductVersion)"
-  $env:BOKSL_UPDATE_URL = 'http://127.0.0.1:9123/'
+  $from = (Get-Item $exe).VersionInfo.ProductVersion; if ($from -like "$new*") { Write-Host 'Same version already released: nothing to update'; return }
+  if (!$Live) { $env:BOKSL_UPDATE_URL = 'http://127.0.0.1:9123/' }
   $old = Start-Process $exe -PassThru
   $ok = $false
   foreach ($i in 1..60) {
@@ -24,7 +28,8 @@ try {
   $b = Get-ChildItem (Join-Path $env:APPDATA 'Boksl2027\backups') -Filter '*before-update.json' -ErrorAction SilentlyContinue
   if (!$b) { throw 'No backup before update' }
   Get-Process Boksl2027 -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
-  Remove-Item Env:BOKSL_UPDATE_URL
+  Remove-Item Env:BOKSL_UPDATE_URL -ErrorAction SilentlyContinue
+  Get-ChildItem ([Environment]::GetFolderPath('Desktop')) -Filter '*.lnk' | ForEach-Object { Write-Host "Desktop shortcut: $($_.Name)" }
   $env:BOKSL_SMOKE = $check
   $s = Start-Process $exe -PassThru
   if (!$s.WaitForExit(60000)) { throw 'Smoke test timed out' }

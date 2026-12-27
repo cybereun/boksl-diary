@@ -1,10 +1,10 @@
-# 복슬 2027
+# 복슬 다이어리
 
-바탕화면 위에 떠 있는 2027년 다이어리. 스티커, 포스트잇, 마스킹테이프, 네컷사진, 손글씨 펜으로 꾸미고, 기록하면 분홍 양 복슬이의 털이 자랍니다.
+바탕화면 위에 떠 있는 다이어리. 스티커, 포스트잇, 마스킹테이프, 네컷사진, 손글씨 펜으로 꾸미고, 기록하면 분홍 양 복슬이의 털이 자랍니다.
 
 ## 설치
 
-[최신 버전 받기](https://github.com/cybereun/boksl-diary/releases/latest)에서 `Boksl-2027-Setup-x.y.z.exe`를 받아 실행합니다. Windows 10, 11 (64비트).
+[최신 버전 받기](https://github.com/cybereun/boksl-diary/releases/latest)에서 `Boksl-Setup-x.y.z.exe`를 받아 실행합니다. Windows 10, 11 (64비트).
 
 아직 코드 서명이 없어서 "Windows의 PC 보호" 창이 뜰 수 있습니다. [추가 정보] > [실행]을 누르면 설치됩니다. 새 버전은 앱이 스스로 받아 설치합니다.
 
@@ -26,6 +26,10 @@ GitHub Actions가 테스트하고, Windows에서 옛 버전이 새 버전으로 
 ## Microsoft Store
 
 파트너 센터에서 앱 이름을 예약한 뒤 제품 ID 화면의 세 값을 "Microsoft Store package" 워크플로에 넣으면 제출용 `.appx`가 만들어집니다. 스토어판에서는 자체 업데이트가 꺼지고 스토어가 업데이트합니다. 개인정보 처리방침은 서버의 `/privacy.html`입니다.
+
+## 해마다 할 일
+
+공휴일과 대체 휴일은 2050년까지 `app/calendar.js`가 계산합니다. 임시 공휴일, 선거일, 수능 날짜는 발표되면 같은 파일의 `EXTRA`, `SUNEUNG`에 더하고 새 버전을 냅니다.
 
 ## 개발
 

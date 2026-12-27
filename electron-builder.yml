@@ -1,7 +1,7 @@
 appId: com.cybereun.boksl
 productName: Boksl2027
-copyright: "© 2027 복슬"
-artifactName: Boksl-2027-Setup-${version}.${ext}
+copyright: "© 2026 복슬"
+artifactName: Boksl-Setup-${version}.${ext}
 directories: { output: dist, buildResources: build }
 files: [app/**, electron/**, package.json, "!**/*.map"]
 publish: { provider: github, owner: cybereun, repo: boksl-diary, releaseType: release }
@@ -14,14 +14,14 @@ nsis:
   perMachine: false
   createDesktopShortcut: true
   createStartMenuShortcut: true
-  shortcutName: 복슬 2027
-  uninstallDisplayName: 복슬 2027 다이어리
+  shortcutName: 복슬 다이어리
+  uninstallDisplayName: 복슬 다이어리
   runAfterFinish: true
   deleteAppDataOnUninstall: false
 appx:
   # 스토어 제품 ID 값은 electron-builder.store.cjs가 환경 변수에서 읽습니다
-  applicationId: Boksl2027
-  displayName: 복슬 2027 다이어리
+  applicationId: Boksl
+  displayName: 복슬 다이어리
   backgroundColor: "#ff9db0"
   languages: [ko-KR]
-  artifactName: Boksl-2027-Store-${version}.${ext}
+  artifactName: Boksl-Store-${version}.${ext}

@@ -11,7 +11,7 @@ Add-AppxPackage -Register (Join-Path $dir 'AppxManifest.xml')
 $p = Get-AppxPackage -Name $env:STORE_IDENTITY_NAME; Write-Host "Registered $($p.PackageFullName)"
 $exe = Get-ChildItem $dir -Recurse -Filter Boksl2027.exe | Select-Object -First 1
 $env:BOKSL_SMOKE = $out
-Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId Boksl2027 -Command 'cmd.exe' -Args "/c set BOKSL_SMOKE=$out&& `"$($exe.FullName)`"" -PreventBreakaway
+Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId Boksl -Command 'cmd.exe' -Args "/c set BOKSL_SMOKE=$out&& `"$($exe.FullName)`"" -PreventBreakaway
 foreach ($i in 1..30) { Start-Sleep 2; if (Test-Path (Join-Path $out 'result.json')) { break } }
 $r = Get-Content (Join-Path $out 'result.json') -Raw; Write-Host $r; $r = $r | ConvertFrom-Json
 if (!$r.ok -or $r.updates) { throw '스토어판 점검 실패 (자체 업데이트는 꺼져 있어야 함)' }

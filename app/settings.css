@@ -21,7 +21,7 @@
 .qr{background:#fff;border-radius:16px;padding:12px;width:196px;margin:12px auto}.qr svg{display:block;width:100%;height:auto}
 .dev{display:flex;align-items:center;gap:10px;min-height:56px;padding:5px 0;line-height:1.35;border-bottom:1.500px dashed var(--line)}.dev div{flex:1;min-width:0}.dev b{font:18px var(--ttl);font-weight:400;display:block}.dev small{font-size:13px;opacity:.75}
 .bad{color:#c4142f}[data-skin=night] .bad{color:#ff9aa8}.sp1 .chips{flex-wrap:wrap}.sp1 .btn.warn{background:#c4142f;color:#fff}
-.bar{height:12px;border-radius:12px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);transition:width .3s}
+.ubar{height:12px;border-radius:12px;background:var(--line);overflow:hidden}.ubar i{display:block;height:100%;background:var(--acc);transition:width .3s}
 .notes{white-space:pre-wrap;font-size:15px;background:var(--soft);border-radius:14px;padding:12px;max-height:150px;overflow:auto}
 #up{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;background:var(--paper);color:var(--ink);border-radius:22px;padding:10px 12px 10px 18px;box-shadow:0 10px 34px #0005;font:17px var(--ttl);width:max-content;max-width:calc(100vw - 24px)}
 #up .btn{min-height:42px;white-space:nowrap}

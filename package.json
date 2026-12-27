@@ -1,9 +1,9 @@
 {
   "name": "boksl-diary",
   "productName": "Boksl2027",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "꾸미고, 기록하고, 양을 키우는 2027 다이어리",
+  "description": "꾸미고, 기록하고, 양을 키우는 다이어리",
   "author": "cybereun",
   "license": "UNLICENSED",
   "homepage": "https://github.com/cybereun/boksl-diary",

@@ -1,4 +1,4 @@
-// 복슬 2027 — 모든 그림(양, 스티커, 아이콘)은 여기서 SVG로 그립니다. viewBox 100x100.
+// 복슬 다이어리: 모든 그림(양, 스티커, 아이콘)은 여기서 SVG로 그립니다. viewBox 100x100.
 const INK = '#4b2430';
 const c = (x, y, r, f, a = '') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${a}/>`;
 const el = (x, y, rx, ry, f, a = '') => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}" ${a}/>`;
