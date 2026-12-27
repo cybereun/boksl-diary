@@ -287,6 +287,12 @@ dialog h4{font-size:18px;margin:20px 0 8px}
 .rk h3{font:23px/1.3 var(--ttl);margin:14px 0 2px}.rk .note{margin:0 0 8px}.rs{margin:8px 0 0;font:16px var(--ttl);color:var(--acc)}.rg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.rg .btn{min-height:46px}
 .re{text-align:center;padding:24px 0}.re .me{width:150px;height:150px}.re p{font:21px var(--ttl);margin:8px 0 16px}
 .rv{display:block;width:100%;text-align:left;padding:8px 2px;border-bottom:2px dashed var(--line);font:21px/1.35 var(--hand),var(--ui);overflow-wrap:anywhere}.rv small{display:block;font:13px var(--ui);color:var(--mute)}
+.qb{display:flex;align-items:center;gap:10px;padding:9px 6px 9px 12px;margin:10px 0;border-radius:16px;border:2px dashed var(--line);background:var(--paper,#fffdfa)}.qb .ic{width:30px;height:30px;flex:none}.qb span{flex:1;min-width:0}.qb b{display:block;font:18px/1.3 var(--ttl);font-weight:400;overflow-wrap:anywhere}.qb small{color:var(--mute);font-size:14px}.qb.pc{margin-top:0}.qb.ph{display:none;margin:0 0 8px;width:100%;grid-column:1/-1;flex:none}
+.opt input[type=time]{width:auto;flex:none}
+@media(max-width:979px){.qb.pc{display:none}.qb.ph{display:flex}}
+.rhy{border-bottom:1.5px solid var(--line)}.rt{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;text-align:left;font:18px/1.25 var(--ttl)}.rt .ic{width:28px;height:28px;flex:none}.rt span{flex:1;min-width:0;overflow-wrap:anywhere}.rt small{display:block;font:14px var(--ui);color:var(--mute)}
+.rfm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:9px;padding:2px 0 13px}.rfm label{font:14px var(--ui);color:var(--mute);min-width:0}.rfm :is(input,select){display:block;width:100%;min-width:0;height:44px;margin-top:3px;padding:0 10px;border-radius:12px;border:0;background:var(--soft);color:inherit;font:16px var(--ui)}.rfm .w2{grid-column:1/-1}.rfm .note{margin:0}
+.sec .first.on{display:inline-flex!important}
 .wd p.ln{color:var(--acc);font-weight:700}
 @media(max-width:1179px){
   #tray{position:absolute;right:134px;top:18px;bottom:26px;z-index:20;box-shadow:0 10px 34px #0006}[data-bar=left] #tray{right:20px}

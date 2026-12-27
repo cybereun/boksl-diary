@@ -11,7 +11,7 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: t
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   const DATA = app.getPath('userData'), CFG = path.join(DATA, 'window.json'), BACK = path.join(DATA, 'backups');
-  const DEF = { onTop: false, opacity: 1, zoom: 1, through: false, closeToTray: true, autostart: false, hotkey: 'Control+Alt+B', reminder: '', update: 'auto', keep: 14, folder: '', bounds: null };
+  const DEF = { onTop: false, opacity: 1, zoom: 1, through: false, closeToTray: true, autostart: false, hotkey: 'Control+Alt+B', reminder: '', update: 'auto', keep: 14, folder: '', bounds: null, quiet: { time: '', days: {} }, quietDone: '' };
   let cfg = { ...DEF }, win, tray, quitting = false, updates, reminded = '', timer;
   try { cfg = { ...DEF, ...JSON.parse(fs.readFileSync(CFG, 'utf8')) }; } catch {}
   const atomic = async (file, data) => { await fsp.mkdir(path.dirname(file), { recursive: true }); const t = `${file}.${process.pid}.${Date.now()}.tmp`; await fsp.writeFile(t, data); await fsp.rename(t, file); };
@@ -79,7 +79,7 @@ else {
   const API = {
     info: () => ({ version: app.getVersion(), store: !!process.windowsStore, updates: updates.enabled, update: updates.state(), host: require('node:os').hostname(), hidden: process.argv.includes('--hidden') }),
     prefs: () => ({ ...cfg, hotOK }),
-    setPrefs: p => { for (const k of Object.keys(DEF)) if (!['bounds', 'folder'].includes(k) && k in p && typeof p[k] === typeof DEF[k]) cfg[k] = p[k]; saveCfg(); apply(); menu(); updates.mode(cfg.update); return { ...cfg, hotOK }; },
+    setPrefs: p => { for (const k of Object.keys(DEF)) if (!['bounds', 'folder', 'quiet', 'quietDone'].includes(k) && k in p && typeof p[k] === typeof DEF[k]) cfg[k] = p[k]; saveCfg(); apply(); menu(); updates.mode(cfg.update); return { ...cfg, hotOK }; },
     protect: async s => { await needCrypt(); return (await safeStorage.encryptStringAsync(String(s))).toString('base64'); },
     unprotect: async s => { await needCrypt(); return (await safeStorage.decryptStringAsync(Buffer.from(s, 'base64'))).result; },
     hide: () => win.hide(), quit: () => { quitting = true; app.quit(); },
@@ -110,11 +110,21 @@ else {
     async folderRead(f, p) { const [a, b, x] = String(p).split('/'); if (x) throw Error('잘못된 경로'); return new Uint8Array(await fsp.readFile(path.join(folder(f), safe(a), safe(b)))); },
     folderWrite: (f, dev, n, u8) => atomic(path.join(folder(f), safe(dev), safe(n)), Buffer.from(u8)),
     notifyTest: () => remind(),
+    /* 조용한 리듬: 화면이 알릴 날짜를 맡겨 두면, 잠겨 있거나 숨겨져 있어도 하루 한 번 알림 */
+    quiet: q => { const days = {}; for (const [d, t] of Object.entries(q?.days || {}).slice(0, 120)) if (/^\d{4}-\d\d-\d\d$/.test(d)) days[d] = String(t || '').slice(0, 120); cfg.quiet = { time: /^\d\d:\d\d$/.test(q?.time) ? q.time : '', days }; saveCfg(); },
+    quietTest: t => whisper(String(t || '').slice(0, 120)),
   };
   ipcMain.handle('call', async (e, name, args) => {
     if (e.senderFrame !== win?.webContents.mainFrame || !e.senderFrame.url.startsWith(ORIGIN + '/') || !Object.hasOwn(API, name)) throw Error('허용되지 않은 요청');
     return API[name](...(Array.isArray(args) ? args : []));
   });
+  function whisper(text) { const n = new Notification({ title: '복슬 다이어리', body: text || '적어 둔 일정이 하나 있어요. 열어서 확인해요', silent: true, icon: path.join(ROOT, 'icon-192.png') }); n.on('click', () => { show(); win.webContents.send('event', 'today'); }); n.show(); }
+  /* 정한 시각부터 3시간 안에 한 번. 그 뒤에 켜면 조용히 넘어감 */
+  function quietTick(d = new Date()) {
+    const q = cfg.quiet, k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; if (!q?.time || !Object.hasOwn(q.days, k)) return false;
+    const [h, m] = q.time.split(':').map(Number), late = d.getHours() * 60 + d.getMinutes() - h * 60 - m; if (cfg.quietDone !== k && late >= 0 && late <= 180) { cfg.quietDone = k; saveCfg(); whisper(q.days[k]); }
+    return true;
+  }
   function remind() { const n = new Notification({ title: '복슬이가 기다려요', body: '오늘 하루도 한 줄 남겨 볼까요?', icon: path.join(ROOT, 'icon-192.png') }); n.on('click', () => { show(); win.webContents.send('event', 'today'); }); n.show(); }
 
   app.on('second-instance', show); app.on('before-quit', () => { quitting = true; saveNow(); }); app.on('will-quit', () => globalShortcut.unregisterAll()); app.on('window-all-closed', () => app.quit());
@@ -128,7 +138,7 @@ else {
     updates = startUpdates({ app, mode: cfg.update, send: s => win?.webContents.send('event', 'update', s) });
     createWindow(); for (const e of ['lock-screen', 'suspend']) powerMonitor.on(e, () => win.webContents.send('event', 'lock'));
     tray = new Tray(nativeImage.createFromPath(path.join(ROOT, 'icon-192.png')).resize({ width: 32, height: 32 })); tray.setToolTip('복슬 다이어리'); tray.on('click', toggle); menu();
-    timer = setInterval(() => { const d = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), k = d.toDateString() + hm; if (cfg.reminder === hm && reminded !== k) { reminded = k; remind(); } }, 15000); timer.unref?.();
+    timer = setInterval(() => { const d = new Date(), hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'), k = d.toDateString() + hm; if (quietTick(d)) return; if (cfg.reminder === hm && reminded !== k) { reminded = k; remind(); } }, 15000); timer.unref?.();
     if (SMOKE) win.webContents.once('did-finish-load', async () => {
       const js = c => win.webContents.executeJavaScript(c); let r;
       try {

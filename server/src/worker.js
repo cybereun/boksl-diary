@@ -39,6 +39,16 @@ export default {
         const r = await group(env, b.gid).recover(await sha(b.auth), b.device);
         return r.error ? bad(r.status, r.error) : json({ gid: b.gid, wrapped: r.wrapped });
       }
+      /* 조용한 리듬 알림: 받을 주소와 시각만 맡음. 내용, 이름, 동기화 그룹과는 이어지지 않음 */
+      if (p === '/v1/push/key' && req.method === 'GET') return json({ key: await nudge(env, 'vapid').key() });
+      const pu = /^\/v1\/push\/([A-Za-z0-9_-]{43})$/.exec(p);
+      if (pu && req.method === 'DELETE') { await nudge(env, pu[1]).stop(); return json({ ok: true }); }
+      if (pu && req.method === 'PUT') {
+        if (env.LIMITER && !(await env.LIMITER.limit({ key: 'p' + ip })).success) return bad(429, 'slow_down');
+        const b = await req.json(), now = Date.now(); if (!str(b.endpoint, 1000) || !pushHost(b.endpoint, env)) return bad(400, 'endpoint');
+        if (!Array.isArray(b.at) || b.at.length > 100 || b.at.some(t => !Number.isSafeInteger(t) || t > now + 100 * 864e5)) return bad(400, 'at');
+        await nudge(env, pu[1]).plan(b.endpoint, b.at.filter(t => t > now).sort((a, z) => a - z)); return json({ ok: true });
+      }
       const m = /^\/v1\/g\/([0-9a-f-]{36})\/(.+)$/.exec(p); if (!m) return bad(404, 'not_found');
       const ws = req.headers.get('upgrade') === 'websocket';
       const tok = ws ? (req.headers.get('sec-websocket-protocol') || '').split(',')[1]?.trim() : (req.headers.get('authorization') || '').replace(/^Bearer /, '');
@@ -56,6 +66,10 @@ export default {
     } catch (e) { return e instanceof SyntaxError ? bad(400, 'json') : bad(500, 'server'); }
   },
 };
+const nudge = (env, id) => env.NUDGES.get(env.NUDGES.idFromName(id));
+/* 아무 주소로나 요청을 보내지 않도록, 알려진 브라우저 알림 서버만 */
+const pushHost = (s, env) => { let u; try { u = new URL(s); } catch { return false; } if (env.PUSH_TEST === '1' && u.hostname === '127.0.0.1') return true; return u.protocol === 'https:' && !u.port && !u.username && /^(fcm\.googleapis\.com|([\w-]+\.)*push\.apple\.com|([\w-]+\.)*push\.services\.mozilla\.com|([\w-]+\.)*notify\.windows\.com)$/.test(u.hostname); };
+const b64u = u8 => btoa(String.fromCharCode(...new Uint8Array(u8))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const group = (env, gid) => env.GROUPS.get(env.GROUPS.idFromName(gid));
 const recovery = r => r && ID.test(r.authHash) && str(r.wrapped, 2000);
 
@@ -63,6 +77,26 @@ export class Invite extends DurableObject {
   async put(gid, wrapped) { await this.ctx.storage.put('i', { gid, wrapped, exp: Date.now() + 6e5 }); await this.ctx.storage.setAlarm(Date.now() + 6e5); }
   async take() { const i = await this.ctx.storage.get('i'); await this.ctx.storage.deleteAll(); return i && i.exp > Date.now() ? i : null; }
   async alarm() { await this.ctx.storage.deleteAll(); }
+}
+
+/* 기기마다 하나씩. 'vapid'라는 이름의 하나는 알림 서명 열쇠를 처음 한 번 만들어 보관하고, 밖으로 내보내지 않음 */
+export class Nudge extends DurableObject {
+  pair() { return this.ctx.blockConcurrencyWhile(async () => { let k = await this.ctx.storage.get('k'); if (!k) { const g = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']); k = { pub: b64u(await crypto.subtle.exportKey('raw', g.publicKey)), jwk: await crypto.subtle.exportKey('jwk', g.privateKey) }; await this.ctx.storage.put('k', k); } return k; }); }
+  async key() { return (await this.pair()).pub; }
+  async sign(aud) {
+    const k = await this.pair(), enc = o => b64u(new TextEncoder().encode(JSON.stringify(o))), t = enc({ typ: 'JWT', alg: 'ES256' }) + '.' + enc({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: 'https://boksl.cybereunny.workers.dev/privacy.html' });
+    const s = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, await crypto.subtle.importKey('jwk', k.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']), new TextEncoder().encode(t)); return `vapid t=${t}.${b64u(s)}, k=${k.pub}`;
+  }
+  async plan(endpoint, at) { if (!at.length) return this.stop(); await this.ctx.storage.put('s', { endpoint, at }); await this.ctx.storage.setAlarm(at[0]); }
+  async stop() { await this.ctx.storage.deleteAlarm(); await this.ctx.storage.deleteAll(); }
+  async alarm() {
+    const s = await this.ctx.storage.get('s'), now = Date.now(); if (!s) return; const due = s.at.filter(t => t <= now && now - t < 108e5).pop(), at = s.at.filter(t => t > now);   // 3시간이 지난 것은 보내지 않음
+    if (due) {
+      let r = 0; try { r = (await fetch(s.endpoint, { method: 'POST', redirect: 'manual', headers: { authorization: await nudge(this.env, 'vapid').sign(new URL(s.endpoint).origin), ttl: '10800', urgency: 'normal', topic: 'rhythm', 'content-length': '0' } })).status; } catch {}
+      if (r === 404 || r === 410) return this.stop(); if (!r || r === 429 || r >= 500) { await this.ctx.storage.put('s', { ...s, at: [due, ...at] }); return this.ctx.storage.setAlarm(now + 6e5); }
+    }
+    await this.plan(s.endpoint, at);
+  }
 }
 
 export class Group extends DurableObject {

@@ -283,7 +283,7 @@
     dump() { const out = { app: 'boksl2027', at: new Date().toISOString() }; for (const c of COLS) out[c] = {}; for (const [k, d] of docs) { const [c, id] = k.split('/'); out[c][id] = viewOf(d); } return out; },
     async full() { const o = this.dump(); o.photos = {}; for (const [id, r] of await idb.all('photos')) o.photos[id] = { type: r.type, b64: C.b64(r.buf) }; return o; },
     async addPhotos(ph) { for (const [id, r] of Object.entries(ph || {})) if (/^p[\w-]{16}$/.test(id) && !photos.has(id)) await addPhoto(id, r.type, C.un64(r.b64).buffer, true); },
-    async erase() { if (sync.creds) await sync.forget(); const d = await open; for (const s of ['docs', 'photos']) await req(d.transaction(s, 'readwrite').objectStore(s).clear()); for (const k of ['creds', 'lock', 'lockfail']) await raw.del('kv', k); try { localStorage.removeItem('boksl27'); } catch {} chan?.postMessage({ reload: 1 }); location.reload(); },
+    async erase() { await HOST.nudgeOff?.().catch(() => {}); if (sync.creds) await sync.forget(); const d = await open; for (const s of ['docs', 'photos']) await req(d.transaction(s, 'readwrite').objectStore(s).clear()); for (const k of ['creds', 'lock', 'lockfail']) await raw.del('kv', k); try { localStorage.removeItem('boksl27'); } catch {} chan?.postMessage({ reload: 1 }); location.reload(); },
     async settle() { await idle; }, hasPhoto: id => photos.has(id), async photoIds() { return [...photos.keys()]; }, async photoBytes(id) { return new Uint8Array((await idb.get('photos', id)).buf); },
     backup: null,
   };
