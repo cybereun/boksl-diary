@@ -28,6 +28,14 @@ const HATS = {
   wizard: p('M34 34Q44 24 52 2q4 20 14 32z', '#4257a8') + el(50, 35, 25, 5.5, '#4257a8') + p('M50 17l2 4 4 .5-3 3 .8 4.300-3.800-2-3.800 2 .8-4.300-3-3 4-.5z', '#ffe27a', NS),
   phones: p('M26 52Q24 16 50 16t24 36', 'none', 'stroke="#4b2430" stroke-width="8"') + p('M26 52Q24 16 50 16t24 36', 'none', 'stroke="#ffcf3f" stroke-width="4"') + b(19, 45, 12, 19, 6, '#ffcf3f') + b(69, 45, 12, 19, 6, '#ffcf3f'),
   santa: p('M31 35Q36 10 62 12q14 4 14 18-10-8-12 4z', '#e6324b') + b(27, 31, 43, 9, 4.5, '#fff') + c(76, 31, 5.5, '#fff'),
+  flower: [[31, 34, '#ff8fa3'], [40, 27, '#ffcf3f'], [50, 24, '#fff'], [60, 27, '#b79be8'], [69, 34, '#ff8fa3']].map(q => [0, 72, 144, 216, 288].map(a => c(q[0], q[1] - 4, 3.6, q[2], `stroke-width="1.6" transform="rotate(${a} ${q[0]} ${q[1]})"`)).join('') + c(q[0], q[1], 2.6, '#ff8a3d', NS)).join(''),
+  straw: el(50, 33, 34, 7, '#f3cf7a') + p('M33 32q0-21 17-21t17 21q-17 6-34 0z', '#f3cf7a') + p('M33 32q17 6 34 0v-7q-17 6-34 0z', '#e6324b'),
+  frog: p('M29 38q0-22 21-22t21 22q-21 7-42 0z', '#7ccf95') + c(37, 18, 7, '#7ccf95') + c(63, 18, 7, '#7ccf95') + c(37, 18, 3, INK, NS) + c(63, 18, 3, INK, NS) + p('M44 27q6 5 12 0'),
+  sleep: p('M31 35Q32 9 58 12q20 4 24 26-12-12-13-3z', '#8f7bd8') + b(27, 31, 45, 9, 4.5, '#e4dcff') + c(82, 40, 5, '#ffe27a') + c(45, 23, 2, '#fff', NS) + c(57, 20, 2, '#fff', NS),
+  chef: p('M35 34v-9q-11-3-7-12 5-7 12-2 4-8 14-7 8 1 9 7 9-3 11 5 0 8-9 9v9z', '#fff') + b(33, 29, 34, 9, 3, '#fff'),
+  bunny: el(39, 16, 6, 16, '#fff', 'transform="rotate(-10 39 16)"') + el(61, 16, 6, 16, '#fff', 'transform="rotate(10 61 16)"') + el(39, 17, 2.6, 10, '#ff9fb0', NS + ' transform="rotate(-10 39 17)"') + el(61, 17, 2.6, 10, '#ff9fb0', NS + ' transform="rotate(10 61 17)"') + p('M29 36q21-13 42 0', 'none', 'stroke-width="5"'),
+  party: p('M35 36L50 4l15 32q-15 6-30 0z', '#59b8f5') + p('M41 23l14-8M37 32l24-12', 'none', 'stroke="#ffe27a" stroke-width="4"') + p('M35 36L50 4l15 32q-15 6-30 0z') + c(50, 5, 5, '#ff5d7d'),
+  star: p('M27 37q23-13 46 0', 'none', 'stroke="#4b2430" stroke-width="7"') + p('M27 37q23-13 46 0', 'none', 'stroke="#ffcf3f" stroke-width="3"') + [[31, 29, 7], [50, 19, 11], [69, 29, 7]].map(q => p(Array.from({ length: 10 }, (_, i) => { const t = i * Math.PI / 5 - Math.PI / 2, r = i % 2 ? q[2] * .5 : q[2]; return (i ? 'L' : 'M') + (q[0] + Math.cos(t) * r).toFixed(1) + ' ' + (q[1] + Math.sin(t) * r).toFixed(1); }).join('') + 'z', '#ffe27a', 'stroke-width="2.2"')).join(''),
 };
 function sheep(face = 'happy', hat = '', fluff = 1, extra = '', wool = '#ff9fb0', wl = '#ffc3cd') {
   const R = 22 + fluff * 1.3, r = 12 + fluff * 1.1, pts = [];
@@ -96,10 +104,23 @@ const PACKS = [
     drop: p('M50 8q30 38 30 54a30 30 0 0 1-60 0q0-16 30-54z', '#8fd3ff') + kawaii(50, 62) + shine(38, 44, 4),
   } },
 ];
-const REWARDS = [['berry', '딸기 모자'], ['bow', '왕리본'], ['phones', '헤드폰'], ['beanie', '털비니'], ['grad', '학사모'], ['crown', '왕관'], ['wizard', '마법사 모자'], ['santa', '산타 모자']];
+const REWARDS = [['berry', '딸기 모자'], ['bow', '왕리본'], ['phones', '헤드폰'], ['beanie', '털비니'], ['grad', '학사모'], ['crown', '왕관'], ['wizard', '마법사 모자'], ['santa', '산타 모자'],
+  ['apple', '사과나무', 1], ['flower', '꽃 화관'], ['picnic', '소풍 바구니', 1], ['straw', '밀짚모자'], ['pond', '오리 연못', 1], ['frog', '개구리 모자'], ['lights', '꼬마전구', 1], ['sleep', '잠옷 모자'],
+  ['house', '빨간 지붕 집', 1], ['chef', '요리사 모자'], ['balloon', '열기구', 1], ['bunny', '토끼 귀'], ['rainbow', '무지개', 1], ['party', '고깔모자'], ['star', '별 왕관'], ['friend', '아기 양 친구', 1]];   // 순서를 바꾸면 이미 받은 선물이 바뀜. 새 선물은 맨 뒤에
+/* 놀이터에 놓이는 선물 */
+const ROOM = {
+  apple: b(43, 56, 14, 38, 3, '#a8734c') + p('M50 8q18-4 23 11 17 5 12 22-2 19-21 18-14 8-28 0-19 1-21-18-5-17 12-22 5-15 23-11z', '#6cc882') + [[34, 30], [58, 24], [68, 43], [44, 47]].map(q => c(q[0], q[1], 5, '#e6324b')).join(''),
+  picnic: p('M10 74l80-3 8 21H4z', '#fff') + p('M26 73l-5 19M46 73v19M66 72l4 20M7 82h87', 'none', 'stroke="#ff8fa3" stroke-width="4"') + p('M10 74l80-3 8 21H4z') + p('M34 50Q36 24 52 24t18 26') + p('M28 48h48l-5 29H33z', '#e0a35f') + p('M30 58h44M32 67h40', 'none', 'stroke-width="1.6"') + b(26, 44, 52, 9, 4, '#e6324b'),
+  pond: el(50, 74, 47, 19, '#8fd3ff') + p('M16 76q8-4 16 0M64 84q8-4 16 0', 'none', 'stroke="#fff" stroke-width="3"') + p('M32 62q-5-13 6-11 3 6 12 6h20q0 17-18 17-17 0-20-12z', '#ffe27a') + c(38, 46, 10, '#ffe27a') + c(35, 44, 1.8, INK, NS) + p('M29 47l-10 2 10 4z', '#ff8a3d'),
+  lights: p('M0 8Q50 40 100 8') + [[12, 15, '#ff5d7d'], [31, 22, '#ffcf3f'], [50, 24, '#59b8f5'], [69, 22, '#7ccf95'], [88, 15, '#b79be8']].map(q => el(q[0], q[1] + 7, 4.5, 6, q[2], 'stroke-width="1.8"')).join(''),
+  house: b(20, 46, 60, 46, 3, '#fff2dc') + p('M10 50L50 14l40 36z', '#e6324b') + p('M41 92V70q0-9 9-9t9 9v22z', '#a8734c') + c(50, 39, 6, '#a5e0f7') + b(26, 62, 10, 11, 2, '#a5e0f7') + b(64, 62, 10, 11, 2, '#a5e0f7'),
+  balloon: p('M38 66l5 14M62 66l-5 14') + c(50, 38, 32, '#ff9fb0') + p('M50 6q-17 32 0 64 17-32 0-64z', '#fff2dc') + p('M50 6q-46 32 0 64M50 6q46 32 0 64', 'none', 'stroke-width="1.8"') + b(40, 78, 20, 15, 4, '#a8734c'),
+  rainbow: [[44, '#ff8a96'], [36, '#ffcf3f'], [28, '#7ccf95'], [20, '#8cc9ea']].map(q => p(`M${50 - q[0]} 74a${q[0]} ${q[0]} 0 0 1 ${q[0] * 2} 0`, 'none', `stroke="${q[1]}" stroke-width="8.500"`)).join('') + [[12, 74], [88, 74]].map(q => el(q[0], q[1], 13, 8, '#fff')).join(''),
+  friend: sheep('love', '', 0, '', '#fff', '#fff6e6'),
+};
 const ART = {};
 PACKS.forEach(k => Object.assign(ART, k.s));
-REWARDS.forEach(([h]) => { ART['r_' + h + '1'] = sheep('best', h, 2); ART['r_' + h + '2'] = sheep('love', h, 2); ART['r_' + h + '3'] = sheep('calm', h, 2); });
+REWARDS.forEach(([h,, room]) => { if (room) { ART['r_' + h + '1'] = ROOM[h]; return; } ART['r_' + h + '1'] = sheep('best', h, 2); ART['r_' + h + '2'] = sheep('love', h, 2); ART['r_' + h + '3'] = sheep('calm', h, 2); });
 const MOODS = [['best', '최고', '#ffc93c', '#ffe08a'], ['happy', '좋아', '#ff8fa3', '#ffc3cd'], ['calm', '평온', '#7ccf95', '#b4e8c1'], ['soso', '그냥', '#8cc9ea', '#c4e6f8'], ['tired', '지침', '#a9a3b5', '#d0ccd8'], ['cry', '슬픔', '#5b86d6', '#a3bdf0'], ['angry', '화남', '#e6324b', '#ff8a96']];
 MOODS.forEach(m => ART['m_' + m[0]] = sheep(m[0], '', 0, '', m[2], m[3]));
 const WEATHER = [['sun', '맑음'], ['cloud', '흐림'], ['umbrella', '비'], ['snowman', '눈'], ['rainbow', '갬']];

@@ -225,6 +225,7 @@ form.add input[type=date]{width:150px;flex:none}form.add input[type=time]{width:
 @keyframes boing{50%{transform:scale(1.025,.97)}}
 .say{position:absolute;left:50%;top:5%;transform:translateX(-50%);background:#fff;color:#4b2430;border-radius:20px;padding:9px 17px;font:18px/1.250 var(--ttl);width:max-content;max-width:88%;text-align:center}
 .wool{height:20px;border-radius:12px;background:var(--soft);overflow:hidden;margin:8px 0 12px}.wool i{display:block;height:100%;background:#ff8fa3;border-radius:12px}
+.room.full .me{inset:auto 21% 3%;width:58%;height:62%}
 .rw{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:9px}
 .rw button{background:var(--soft);border-radius:18px;padding:7px;font:15px var(--ttl);border:3px solid transparent}.rw button img{width:84px;display:block;margin:auto}.rw button[aria-pressed=true]{border-color:var(--acc)}.rw .no img{filter:grayscale(1) opacity(.4)}
 .rw small{display:block;font:13px var(--ui);color:var(--mute)}
@@ -263,9 +264,9 @@ dialog h4{font-size:18px;margin:20px 0 8px}
 .glass,.glass body{background:transparent}.glass #app,.glass #cover{background:none}.glass .covered #app{opacity:0}.glass dialog::backdrop{background:none}
 .glass .binder,.glass .grip,.glass #cover .cb{-webkit-app-region:drag;app-region:drag}.glass .binder>*,.glass .grip button{-webkit-app-region:no-drag;app-region:no-drag}.glass .grip svg{cursor:move}
 /* 오늘 한 줄 */
-[data-view=one] .tabs,[data-view=one] .rings,[data-view=one] .page.r{display:none}
-[data-view=one] .spread{grid-template-columns:minmax(0,1fr)}[data-view=one] .page.l{border-radius:14px;box-shadow:none;padding:18px 28px}
-[data-view=one] .binder{width:min(100%,560px);margin:0 auto;padding:16px}.glass[data-view=one] .binder{margin-right:0}.glass[data-bar=left][data-view=one] .binder{margin:0 auto 0 0}
+:is([data-view=one],[data-view=recap]) .tabs,:is([data-view=one],[data-view=recap]) .rings,:is([data-view=one],[data-view=recap]) .page.r{display:none}
+:is([data-view=one],[data-view=recap]) .spread{grid-template-columns:minmax(0,1fr)}:is([data-view=one],[data-view=recap]) .page.l{border-radius:14px;box-shadow:none;padding:18px 28px}
+:is([data-view=one],[data-view=recap]) .binder{width:min(100%,560px);margin:0 auto;padding:16px}.glass:is([data-view=one],[data-view=recap]) .binder{margin-right:0}.glass[data-bar=left]:is([data-view=one],[data-view=recap]) .binder{margin:0 auto 0 0}
 .oh{display:flex;align-items:center;gap:12px}.oh>b{font:50px/1 var(--ttl);color:var(--acc)}.oh span{font:20px/1.250 var(--ttl);flex:1;min-width:0}.oh small{display:block;font:15px var(--ui);color:var(--mute)}.oh .chip{padding:0 13px}.oh .chip b{color:var(--acc);margin-left:3px}
 .ap{display:flex;gap:4px;background:var(--soft);border-radius:16px;padding:4px;margin:12px 0 14px}.ap button{flex:1;min-height:44px;border-radius:13px;font:17px var(--ttl);color:var(--mute);display:flex;align-items:center;justify-content:center;gap:6px}.ap .ic{width:26px;height:26px}.ap button[aria-pressed=true]{background:var(--paper);color:var(--ink);box-shadow:0 1px 4px #0002}
 .oq h3{font:24px/1.300 var(--ttl);margin:11px 0 6px}.oq h3:first-child{margin-top:0}.oq .btn{width:100%;margin-top:11px;min-height:46px;font-size:18px}.oq .chip{margin-top:10px;padding:6px 14px;text-align:left}
@@ -278,6 +279,14 @@ dialog h4{font-size:18px;margin:20px 0 8px}
 .ou{margin-top:20px;padding-top:16px;border-top:1.5px solid var(--line)}.ou b{font:19px var(--ttl);display:block}.ou small{color:var(--mute);font-size:14px}.ou .chips{margin-top:10px}
 .first{margin-left:auto;min-height:36px;padding:0 13px;font-size:15px}
 @media(max-width:979px){.sec .first{display:none}}
+.rb{display:flex;align-items:center;gap:9px;width:100%;min-height:50px;padding:7px 12px;margin-bottom:8px;border-radius:16px;background:var(--soft);font:18px/1.25 var(--ttl);text-align:left}.rb .ic{width:28px;height:28px;flex:none}.rb span{flex:1;min-width:0}.rb small{display:block;font:17px/1.25 var(--hand),var(--ui);color:var(--acc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rh{margin-bottom:12px}.rh small{display:block;font:16px var(--ui);color:var(--mute)}.rh b{font:32px/1.2 var(--ttl)}
+.rr{display:grid;grid-template-columns:30px 44px minmax(0,1fr) auto;align-items:center;gap:10px;width:100%;min-height:56px;padding:5px 10px;margin-bottom:5px;border-radius:16px;border:2.5px solid transparent;text-align:left;font:21px/1.3 var(--hand),var(--ui)}button.rr{background:var(--soft)}button.rr[aria-pressed=true]{border-color:var(--acc)}
+.rr i{font:17px/1.1 var(--ttl);text-align:center}.rr i small{display:block;font:13px var(--ui);color:var(--mute)}.rr>img{width:44px;height:44px}.rr span{overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.rr .q0{color:var(--mute);font:16px var(--ui)}.rr>.rp{object-fit:cover;border-radius:10px;grid-column:4}
+.rf{margin:14px 0;padding:10px 14px;border-radius:16px;border:2px dashed var(--line)}.rf p{display:flex;align-items:center;gap:9px;margin:5px 0;font:17px/1.3 var(--ttl)}.rf :is(img,svg){width:28px;height:28px;flex:none}
+.rk h3{font:23px/1.3 var(--ttl);margin:14px 0 2px}.rk .note{margin:0 0 8px}.rs{margin:8px 0 0;font:16px var(--ttl);color:var(--acc)}.rg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.rg .btn{min-height:46px}
+.re{text-align:center;padding:24px 0}.re .me{width:150px;height:150px}.re p{font:21px var(--ttl);margin:8px 0 16px}
+.rv{display:block;width:100%;text-align:left;padding:8px 2px;border-bottom:2px dashed var(--line);font:21px/1.35 var(--hand),var(--ui);overflow-wrap:anywhere}.rv small{display:block;font:13px var(--ui);color:var(--mute)}
 .wd p.ln{color:var(--acc);font-weight:700}
 @media(max-width:1179px){
   #tray{position:absolute;right:134px;top:18px;bottom:26px;z-index:20;box-shadow:0 10px 34px #0006}[data-bar=left] #tray{right:20px}
@@ -309,7 +318,7 @@ dialog h4{font-size:18px;margin:20px 0 8px}
   .binder{padding:9px 8px 12px;border-radius:20px}.binder::before{display:none}
   .tabs{position:static;flex-direction:row;width:auto;overflow-x:auto;gap:3px;margin:0 0 7px;scrollbar-width:none}
   .tabs button{flex:1 0 40px;height:44px;border-radius:12px 12px 4px 4px;padding:0}.tabs button[aria-current]{margin:0}
-  [data-view=one] .binder{width:auto;margin:0;padding:9px 8px 12px}[data-view=one] .page.l{padding:18px 16px}
+  :is([data-view=one],[data-view=recap]) .binder{width:auto;margin:0;padding:9px 8px 12px}:is([data-view=one],[data-view=recap]) .page.l{padding:18px 16px}
   .page.l,.page.r{padding:16px 14px}.page.cvp{padding:8px 6px}
   #tray,[data-bar=left] #tray{left:0;right:0;width:auto;top:auto;bottom:0;height:46%;border-radius:24px 24px 0 0;grid-row:1}
   #tray .hd{padding-top:4px}
